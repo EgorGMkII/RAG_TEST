@@ -1,0 +1,12 @@
+{
+  "russian_stopwords.txt": {
+    "url": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/stopwords.zip",
+    "sha256": "1743191192b4a4f77fcc216499455dc00c1b8626fdd407076a8deefff80e3d59",
+    "bytes": 1235
+  },
+  "mbert_vocab.txt": {
+    "url": "https://huggingface.co/bert-base-multilingual-cased/resolve/main/vocab.txt",
+    "sha256": "fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c",
+    "bytes": 995526
+  }
+}

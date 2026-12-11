@@ -1,0 +1,19 @@
+{
+  "train_questions": 1307,
+  "train_triplets": 2184,
+  "skipped_questions": 46,
+  "skipped_pairs": 89,
+  "validation_questions": 339,
+  "validation_triplets": 572,
+  "validation_unchanged": true,
+  "encoded_documents": 21566,
+  "candidate_pairs": 20255,
+  "mean_negative_score": 0.7534759347582911,
+  "expected_uniform_score": 0.7527255811865257,
+  "expected_weighted_score": 0.7543547779969385,
+  "mean_rank_in_pool": 7.9748168498168495,
+  "active_margin_005": 0.2445054945054945,
+  "active_margin_020": 0.9784798534798534,
+  "filtering_seconds": 18.664297800001805,
+  "total_seconds": 108.59214710000015
+}

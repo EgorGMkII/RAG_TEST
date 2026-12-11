@@ -1,0 +1,32 @@
+{
+  "baseline_recall_at_10": 0.8246242449782273,
+  "new_best_recall_at_10": 0.7529147352156201,
+  "previous_best_recall_at_10": 0.7515451608371962,
+  "new_best_epoch": 2.0,
+  "new_best_mrr_at_10": 0.6529276115559302,
+  "elapsed_seconds_including_baseline": 2484.6752567000003,
+  "validation_history": [
+    {
+      "epoch": 0,
+      "recall_at_10": 0.8246242449782273,
+      "mrr_at_10": 0.6732804232804233
+    },
+    {
+      "epoch": 2.0,
+      "recall_at_10": 0.7529147352156201,
+      "mrr_at_10": 0.6529276115559302
+    },
+    {
+      "epoch": 4.0,
+      "recall_at_10": 0.7314229526618907,
+      "mrr_at_10": 0.6394554478625275
+    },
+    {
+      "epoch": 6.0,
+      "recall_at_10": 0.7078241326028937,
+      "mrr_at_10": 0.6279685817296436
+    }
+  ],
+  "delta_vs_baseline": -0.07170950976260715,
+  "delta_vs_previous_training": 0.0013695743784238879
+}

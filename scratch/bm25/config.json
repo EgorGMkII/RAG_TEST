@@ -1,0 +1,30 @@
+{
+  "modes": [
+    "words",
+    "words_stop",
+    "lemmas",
+    "lemmas_stop",
+    "wordpiece_mbert",
+    "sentencepiece_e5"
+  ],
+  "corpus_documents": 56952,
+  "queries": 444,
+  "split": "dev",
+  "data_hashes": {
+    "RuBQ_2.0_paragraphs.json": "f91c2fd1d688b1d9f0f89f33c61d678c834e4e52ed9e1324bb76477374c5a6ab",
+    "RuBQ_2.0_dev.json": "6cd20dcfad3404736691c5dcee271d19f579b6c5755a1aad4c4de644bc9dfd05"
+  },
+  "k1": 1.5,
+  "b": 0.75,
+  "epsilon": 0.25,
+  "top_k": 100,
+  "normalization": "casefold, ё→е; subwords: collapse whitespace; no truncation or prompts",
+  "stopwords": "NLTK russian; lemmas_stop removes surface and lemmatized stopwords",
+  "created_at_utc": "2026-12-11T08:30:30.030593+00:00",
+  "versions": {
+    "rank-bm25": "0.2.2",
+    "numpy": "2.4.6",
+    "pymorphy3": "2.0.6",
+    "transformers": "5.19.0"
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "selection_seed": 45,
+  "excluded_previous_questions": [
+    "2075",
+    "22",
+    "236",
+    "256",
+    "281",
+    "3032",
+    "335",
+    "5080",
+    "550",
+    "552",
+    "573",
+    "611",
+    "6197",
+    "6316",
+    "6381",
+    "6498",
+    "6573",
+    "6742",
+    "6828",
+    "6867",
+    "6960",
+    "7171"
+  ],
+  "top_k": 50,
+  "judge": "GPT-6 Luna",
+  "questions": [
+    {
+      "question_id": "82",
+      "question": "Кто написал роман \"Зима тревоги нашей\"?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 26857
+    },
+    {
+      "question_id": "5066",
+      "question": "Каким методом получается из каучука резина?",
+      "candidates": 47,
+      "original_positives": 3,
+      "input_characters": 28167
+    },
+    {
+      "question_id": "6031",
+      "question": "В какой лиге играет Анжи?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 25719
+    },
+    {
+      "question_id": "6501",
+      "question": "В каком государстве находится самый первый университет в мире?",
+      "candidates": 49,
+      "original_positives": 2,
+      "input_characters": 24362
+    },
+    {
+      "question_id": "770",
+      "question": "В каком городе Самарской области расположен автомобильный завод гигант - ВАЗ?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 30758
+    },
+    {
+      "question_id": "247",
+      "question": "В каком регионе России находится город Майкоп?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 18648
+    },
+    {
+      "question_id": "74",
+      "question": "Кто автор поэмы \"Энеида\"?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 27759
+    },
+    {
+      "question_id": "68",
+      "question": "Какой стране принадлежит авиакомпания \"Malev\"?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 23648
+    },
+    {
+      "question_id": "6968",
+      "question": "Когда появился rambler.ru?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 20706
+    },
+    {
+      "question_id": "8086",
+      "question": "Где происходит разрушение эритроцитов?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 33818
+    },
+    {
+      "question_id": "6815",
+      "question": "В каком году была учреждена Нобелевская премия?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 24732
+    },
+    {
+      "question_id": "645",
+      "question": "Какой стране принадлежит черноморский остров Змеиный?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 24655
+    },
+    {
+      "question_id": "393",
+      "question": "Кем был американец Джозеф Глидден, получивший в 1874 году патент на изобретение колючей проволоки?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 33482
+    },
+    {
+      "question_id": "6652",
+      "question": "Когда изобретен электрогенератор?",
+      "candidates": 50,
+      "original_positives": 1,
+      "input_characters": 30923
+    },
+    {
+      "question_id": "6918",
+      "question": "В каком году вышел фильм Бриллиантовая рука?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 23820
+    },
+    {
+      "question_id": "6914",
+      "question": "В каком году родился Гершвин?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 23681
+    },
+    {
+      "question_id": "499",
+      "question": "Какой город является столицей Исландии?",
+      "candidates": 49,
+      "original_positives": 2,
+      "input_characters": 19589
+    },
+    {
+      "question_id": "2089",
+      "question": "С какой страной Бразилия \"делит\" водопад Игуасу?",
+      "candidates": 46,
+      "original_positives": 4,
+      "input_characters": 27861
+    },
+    {
+      "question_id": "779",
+      "question": "В каком государстве Южной Америки находится озеро-залив Маракайбо?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 20894
+    },
+    {
+      "question_id": "2097",
+      "question": "На каком языке, по мнению большинства, написан Новый Завет?",
+      "candidates": 47,
+      "original_positives": 3,
+      "input_characters": 33958
+    }
+  ]
+}

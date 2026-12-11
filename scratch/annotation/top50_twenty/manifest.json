@@ -1,0 +1,151 @@
+{
+  "selection_seed": 44,
+  "excluded_previous_questions": [
+    "2075",
+    "6197"
+  ],
+  "top_k": 50,
+  "judge": "GPT-6 Luna",
+  "questions": [
+    {
+      "question_id": "6828",
+      "question": "В каком году было образовано Федеральное казначейство РФ?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 23239
+    },
+    {
+      "question_id": "22",
+      "question": "Какой город является столицей Туркмении?",
+      "candidates": 50,
+      "original_positives": 1,
+      "input_characters": 18103
+    },
+    {
+      "question_id": "6960",
+      "question": "Когда был основан Питер?",
+      "candidates": 48,
+      "original_positives": 3,
+      "input_characters": 24544
+    },
+    {
+      "question_id": "3032",
+      "question": "Как по-другому называют койота?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 19439
+    },
+    {
+      "question_id": "335",
+      "question": "Где действовала подпольная организация \"Молодая гвардия\"?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 25603
+    },
+    {
+      "question_id": "6316",
+      "question": "Столица какой страны город Лиссабон?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 17258
+    },
+    {
+      "question_id": "6867",
+      "question": "В каком году образована Международная федерация гимнастики FIG?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 25756
+    },
+    {
+      "question_id": "5080",
+      "question": "Какой документ выдают выпускнику ВУЗа?",
+      "candidates": 47,
+      "original_positives": 3,
+      "input_characters": 29462
+    },
+    {
+      "question_id": "552",
+      "question": "Кто написал роман и одноименную пьесу \"Дама с камелиями\"?",
+      "candidates": 48,
+      "original_positives": 2,
+      "input_characters": 25541
+    },
+    {
+      "question_id": "281",
+      "question": "Какой город является административным центром американского штата Арканзас?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 15908
+    },
+    {
+      "question_id": "550",
+      "question": "В каком виде спорта Елена Петушкова завоевала Олимпийскую золотую медаль?",
+      "candidates": 47,
+      "original_positives": 3,
+      "input_characters": 25872
+    },
+    {
+      "question_id": "256",
+      "question": "Что, с точки зрения астронома, представляют собой Плеяды?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 25218
+    },
+    {
+      "question_id": "6573",
+      "question": "Кто сочинил симфонию Юпитер?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 29733
+    },
+    {
+      "question_id": "573",
+      "question": "В каком польском городе происходит действие кинофильма Стивена Спилберга \"Список Шиндлера\"?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 24817
+    },
+    {
+      "question_id": "6742",
+      "question": "В каком году вышел фильм Москва слезам не верит?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 21886
+    },
+    {
+      "question_id": "7171",
+      "question": "Какая глубина озера Балхаш?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 26543
+    },
+    {
+      "question_id": "611",
+      "question": "В какой стране расположен знаменитый римский акведук Пон-дю-Гар?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 25019
+    },
+    {
+      "question_id": "6381",
+      "question": "Какое административное устройство США?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 23419
+    },
+    {
+      "question_id": "6498",
+      "question": "Кто написал песню День Победы?",
+      "candidates": 48,
+      "original_positives": 3,
+      "input_characters": 24456
+    },
+    {
+      "question_id": "236",
+      "question": "В каком виде спорта был неоднократным чемпионом СССР знаменитый комментатор Николай Озеров?",
+      "candidates": 49,
+      "original_positives": 1,
+      "input_characters": 23051
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rubq-eval"
+version = "0.1.0"
+description = "Modular exact bi-encoder retrieval evaluation on RuBQ 2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3",
+    "sentence-transformers>=5.7,<6",
+    "faiss-cpu>=1.9,<2",
+]
+
+[project.optional-dependencies]
+notebook = ["jupyterlab>=4,<5", "pandas>=2.2,<4", "ipykernel>=6,<8", "matplotlib>=3.8"]
+training = ["datasets>=3", "peft>=0.15", "accelerate>=1", "tensorboard>=2.16"]
+hybrid = ["rank-bm25>=0.2.2,<0.3"]
+test = ["pytest>=8,<10", "nbformat>=5,<6"]
+
+[tool.setuptools.packages.find]
+include = ["retrieval*", "rubq_eval*", "rubq_train*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,48 @@
+{
+  "questions": 20,
+  "candidate_pairs": 966,
+  "model_proposed_positives": 48,
+  "model_positives_confirmed": 43,
+  "model_positives_rejected": 1,
+  "model_positives_pending": 4,
+  "negative_audit_size": 66,
+  "negative_audit_missed_positives": 5,
+  "new_confirmed_positives": 48,
+  "original_positive_pairs": 37,
+  "draft_positive_pairs": 85,
+  "new_positive_ranks": {
+    "1-10": 33,
+    "26-50": 6,
+    "11-25": 9
+  },
+  "questions_with_new_positives": 13,
+  "pending_pairs": [
+    {
+      "question_id": "247",
+      "paragraph_id": "53660"
+    },
+    {
+      "question_id": "6815",
+      "paragraph_id": "24378"
+    },
+    {
+      "question_id": "6815",
+      "paragraph_id": "24377"
+    },
+    {
+      "question_id": "2089",
+      "paragraph_id": "47087"
+    }
+  ],
+  "reference_issues": [
+    {
+      "question_id": "6815",
+      "reason": "Общий вопрос о Нобелевской премии размечен абзацем о премии по экономике (1969). Кандидаты по основным Нобелевским премиям указывают 1895. Исходный позитив сохранён, но вопрос требует отдельного решения перед использованием как эталона."
+    },
+    {
+      "question_id": "6652",
+      "reason": "Исходный позитив описывает демонстрацию машины Грамма в 1873, а не изобретение первого генератора. Новые абзацы непосредственно описывают создание генератора Фарадея в 1831. Исходный позитив сохранён."
+    }
+  ],
+  "limitation": "Все предложенные позитивы прочитаны родителем. Из отрицательных — первый по рангу на вопрос и все отрицательные вопроса 6815. Проверка не случайная; полнота не установлена. Проблемные исходные позитивы сохранены и отмечены, а не исправлены."
+}

@@ -1,0 +1,174 @@
+{
+  "agents": {
+    "/root/top50_6828": {
+      "input_tokens": 98014,
+      "cached_input_tokens": 70400,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 863,
+      "reasoning_output_tokens": 335,
+      "total_tokens": 98877
+    },
+    "/root/top50_22": {
+      "input_tokens": 67809,
+      "cached_input_tokens": 57728,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1423,
+      "reasoning_output_tokens": 719,
+      "total_tokens": 69232
+    },
+    "/root/top50_6960": {
+      "input_tokens": 252279,
+      "cached_input_tokens": 230272,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2018,
+      "reasoning_output_tokens": 1084,
+      "total_tokens": 254297
+    },
+    "/root/top50_3032": {
+      "input_tokens": 69025,
+      "cached_input_tokens": 56576,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 810,
+      "reasoning_output_tokens": 364,
+      "total_tokens": 69835
+    },
+    "/root/top50_335": {
+      "input_tokens": 177894,
+      "cached_input_tokens": 139776,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2148,
+      "reasoning_output_tokens": 1038,
+      "total_tokens": 180042
+    },
+    "/root/top50_6316": {
+      "input_tokens": 67462,
+      "cached_input_tokens": 57856,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 759,
+      "reasoning_output_tokens": 336,
+      "total_tokens": 68221
+    },
+    "/root/top50_6867": {
+      "input_tokens": 96343,
+      "cached_input_tokens": 82176,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1113,
+      "reasoning_output_tokens": 549,
+      "total_tokens": 97456
+    },
+    "/root/top50_5080": {
+      "input_tokens": 174797,
+      "cached_input_tokens": 153472,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1792,
+      "reasoning_output_tokens": 725,
+      "total_tokens": 176589
+    },
+    "/root/top50_552": {
+      "input_tokens": 128524,
+      "cached_input_tokens": 114688,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1573,
+      "reasoning_output_tokens": 835,
+      "total_tokens": 130097
+    },
+    "/root/top50_281": {
+      "input_tokens": 67091,
+      "cached_input_tokens": 57600,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1065,
+      "reasoning_output_tokens": 536,
+      "total_tokens": 68156
+    },
+    "/root/top50_550": {
+      "input_tokens": 98376,
+      "cached_input_tokens": 67840,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1004,
+      "reasoning_output_tokens": 436,
+      "total_tokens": 99380
+    },
+    "/root/top50_256": {
+      "input_tokens": 158888,
+      "cached_input_tokens": 128768,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1615,
+      "reasoning_output_tokens": 492,
+      "total_tokens": 160503
+    },
+    "/root/top50_6573": {
+      "input_tokens": 155617,
+      "cached_input_tokens": 140416,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1537,
+      "reasoning_output_tokens": 770,
+      "total_tokens": 157154
+    },
+    "/root/top50_573": {
+      "input_tokens": 98808,
+      "cached_input_tokens": 85632,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1885,
+      "reasoning_output_tokens": 1205,
+      "total_tokens": 100693
+    },
+    "/root/top50_6742": {
+      "input_tokens": 129609,
+      "cached_input_tokens": 115456,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1275,
+      "reasoning_output_tokens": 516,
+      "total_tokens": 130884
+    },
+    "/root/top50_7171": {
+      "input_tokens": 100226,
+      "cached_input_tokens": 86784,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1275,
+      "reasoning_output_tokens": 700,
+      "total_tokens": 101501
+    },
+    "/root/top50_611": {
+      "input_tokens": 134382,
+      "cached_input_tokens": 115968,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1076,
+      "reasoning_output_tokens": 576,
+      "total_tokens": 135458
+    },
+    "/root/top50_6381": {
+      "input_tokens": 123084,
+      "cached_input_tokens": 98432,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2310,
+      "reasoning_output_tokens": 971,
+      "total_tokens": 125394
+    },
+    "/root/top50_6498": {
+      "input_tokens": 97523,
+      "cached_input_tokens": 85376,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 872,
+      "reasoning_output_tokens": 308,
+      "total_tokens": 98395
+    },
+    "/root/top50_236": {
+      "input_tokens": 123841,
+      "cached_input_tokens": 111616,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1216,
+      "reasoning_output_tokens": 629,
+      "total_tokens": 125057
+    }
+  },
+  "total": {
+    "input_tokens": 2419592,
+    "cached_input_tokens": 2056832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 27629,
+    "reasoning_output_tokens": 13124,
+    "total_tokens": 2447221,
+    "fresh_input_tokens": 362760
+  },
+  "scope": "Только 20 subagents top50; проверка и оркестрация родительского агента не включены. Reasoning входит в output."
+}

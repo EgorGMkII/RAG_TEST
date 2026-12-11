@@ -1,0 +1,31 @@
+{
+  "questions": 20,
+  "candidate_pairs": 974,
+  "model_proposed_positives": 65,
+  "model_positives_confirmed": 62,
+  "model_positives_rejected": 1,
+  "model_positives_pending": 2,
+  "model_uncertain_promoted": 1,
+  "negative_audit_size": 20,
+  "negative_audit_missed_positives": 1,
+  "new_confirmed_positives": 64,
+  "original_positive_pairs": 29,
+  "draft_positive_pairs": 93,
+  "new_positive_ranks": {
+    "1-10": 45,
+    "11-25": 13,
+    "26-50": 6
+  },
+  "questions_with_new_positives": 17,
+  "pending_pairs": [
+    {
+      "question_id": "335",
+      "paragraph_id": "53976"
+    },
+    {
+      "question_id": "256",
+      "paragraph_id": "1787"
+    }
+  ],
+  "limitation": "Все новые позитивы проверены родительским агентом. Из отрицательных проверены 20, выбранных по рангу, не случайно. Полнота позитивов в пуле и тем более в корпусе не установлена."
+}

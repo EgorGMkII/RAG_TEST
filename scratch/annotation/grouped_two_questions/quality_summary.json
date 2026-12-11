@@ -1,0 +1,29 @@
+{
+  "candidate_pairs": 195,
+  "original_positives_excluded": 5,
+  "model_positives": 5,
+  "model_negatives": 190,
+  "model_uncertain": 0,
+  "model_positives_confirmed_by_parent": 5,
+  "previously_confirmed_extra_positives_recovered": 2,
+  "parent_audited_targeted_negatives": 9,
+  "additional_positives_found_in_negative_audit": 2,
+  "known_extra_positives_after_audit": 7,
+  "full_negative_audit": false,
+  "global_recall": "unknown",
+  "negative_audit": {
+    "2075": [
+      "51126",
+      "55726",
+      "24798",
+      "38181"
+    ],
+    "6197": [
+      "3248",
+      "3250",
+      "3247",
+      "7926",
+      "3237"
+    ]
+  }
+}

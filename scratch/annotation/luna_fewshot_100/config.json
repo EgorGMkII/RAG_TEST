@@ -1,0 +1,9 @@
+{
+  "sample_seed": 2027,
+  "sample_size": 100,
+  "population": 5000,
+  "source": "data/processed/rubq/sub_dev_seed42/annotation.jsonl",
+  "judge": "GPT-6 Luna",
+  "prompt": "prompt.md",
+  "sampling": "uniform without replacement, no filtering by old judgments"
+}

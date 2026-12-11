@@ -1,0 +1,14 @@
+{
+  "2075": {
+    "pairs": 98,
+    "repeated_characters": 211104,
+    "grouped_characters": 58747,
+    "text_reduction_percent": 72.2
+  },
+  "6197": {
+    "pairs": 97,
+    "repeated_characters": 290704,
+    "grouped_characters": 57946,
+    "text_reduction_percent": 80.1
+  }
+}

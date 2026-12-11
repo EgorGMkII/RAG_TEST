@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+artifacts/
+*.egg-info/
+data/raw/rubq/RuBQ_2.0_*.json
+wandb/
+*.log

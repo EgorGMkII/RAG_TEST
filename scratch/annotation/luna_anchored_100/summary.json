@@ -1,0 +1,13 @@
+{
+  "sample_pairs": 100,
+  "known_positives_preserved": 4,
+  "candidates_not_in_original_qrels": 96,
+  "new_positives_found": 2,
+  "new_positives_confirmed_by_parent": 2,
+  "negative_candidates": 94,
+  "uncertain_candidates": 0,
+  "unjudged_pairs_remaining_in_full_pool": 4900,
+  "negative_candidates_independently_reviewed_by_parent": 9,
+  "all_new_positives_found": "not established",
+  "original_qrels_unchanged": true
+}

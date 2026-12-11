@@ -1,0 +1,10 @@
+{
+  "completed_questions": 20,
+  "total_questions": 20,
+  "judged_candidates": 966,
+  "expected_candidates": 966,
+  "positive_candidates": 48,
+  "negative_candidates": 918,
+  "uncertain_candidates": 0,
+  "format_issues": []
+}

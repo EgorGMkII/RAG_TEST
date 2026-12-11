@@ -1,0 +1,174 @@
+{
+  "agents": {
+    "/root/next50_82": {
+      "input_tokens": 184130,
+      "cached_input_tokens": 162048,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 892,
+      "reasoning_output_tokens": 239,
+      "total_tokens": 185022
+    },
+    "/root/next50_5066": {
+      "input_tokens": 157518,
+      "cached_input_tokens": 143104,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1113,
+      "reasoning_output_tokens": 381,
+      "total_tokens": 158631
+    },
+    "/root/next50_6031": {
+      "input_tokens": 133282,
+      "cached_input_tokens": 104576,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 975,
+      "reasoning_output_tokens": 424,
+      "total_tokens": 134257
+    },
+    "/root/next50_6501": {
+      "input_tokens": 95864,
+      "cached_input_tokens": 84096,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1067,
+      "reasoning_output_tokens": 421,
+      "total_tokens": 96931
+    },
+    "/root/next50_770": {
+      "input_tokens": 142251,
+      "cached_input_tokens": 122368,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1533,
+      "reasoning_output_tokens": 787,
+      "total_tokens": 143784
+    },
+    "/root/next50_247": {
+      "input_tokens": 67321,
+      "cached_input_tokens": 57856,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 663,
+      "reasoning_output_tokens": 244,
+      "total_tokens": 67984
+    },
+    "/root/next50_74": {
+      "input_tokens": 147459,
+      "cached_input_tokens": 126208,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1945,
+      "reasoning_output_tokens": 988,
+      "total_tokens": 149404
+    },
+    "/root/next50_68": {
+      "input_tokens": 101662,
+      "cached_input_tokens": 86912,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1493,
+      "reasoning_output_tokens": 753,
+      "total_tokens": 103155
+    },
+    "/root/next50_6968": {
+      "input_tokens": 68249,
+      "cached_input_tokens": 58240,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 805,
+      "reasoning_output_tokens": 416,
+      "total_tokens": 69054
+    },
+    "/root/next50_8086": {
+      "input_tokens": 101965,
+      "cached_input_tokens": 87168,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1151,
+      "reasoning_output_tokens": 555,
+      "total_tokens": 103116
+    },
+    "/root/next50_6815": {
+      "input_tokens": 123666,
+      "cached_input_tokens": 110848,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1295,
+      "reasoning_output_tokens": 555,
+      "total_tokens": 124961
+    },
+    "/root/next50_645": {
+      "input_tokens": 141657,
+      "cached_input_tokens": 122752,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1653,
+      "reasoning_output_tokens": 893,
+      "total_tokens": 143310
+    },
+    "/root/next50_393": {
+      "input_tokens": 101426,
+      "cached_input_tokens": 84992,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 949,
+      "reasoning_output_tokens": 415,
+      "total_tokens": 102375
+    },
+    "/root/next50_6652": {
+      "input_tokens": 135522,
+      "cached_input_tokens": 118656,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1697,
+      "reasoning_output_tokens": 948,
+      "total_tokens": 137219
+    },
+    "/root/next50_6918": {
+      "input_tokens": 143986,
+      "cached_input_tokens": 124928,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 837,
+      "reasoning_output_tokens": 290,
+      "total_tokens": 144823
+    },
+    "/root/next50_6914": {
+      "input_tokens": 98013,
+      "cached_input_tokens": 74752,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1521,
+      "reasoning_output_tokens": 1032,
+      "total_tokens": 99534
+    },
+    "/root/next50_499": {
+      "input_tokens": 68060,
+      "cached_input_tokens": 58112,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 996,
+      "reasoning_output_tokens": 329,
+      "total_tokens": 69056
+    },
+    "/root/next50_2089": {
+      "input_tokens": 146615,
+      "cached_input_tokens": 125824,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 855,
+      "reasoning_output_tokens": 358,
+      "total_tokens": 147470
+    },
+    "/root/next50_779": {
+      "input_tokens": 97813,
+      "cached_input_tokens": 75520,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2120,
+      "reasoning_output_tokens": 1301,
+      "total_tokens": 99933
+    },
+    "/root/next50_2097": {
+      "input_tokens": 141434,
+      "cached_input_tokens": 122240,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1609,
+      "reasoning_output_tokens": 831,
+      "total_tokens": 143043
+    }
+  },
+  "total": {
+    "input_tokens": 2397893,
+    "cached_input_tokens": 2051200,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 25169,
+    "reasoning_output_tokens": 12160,
+    "total_tokens": 2423062,
+    "fresh_input_tokens": 346693
+  },
+  "scope": "Только 20 subagents next50; проверка и оркестрация родителя не включены. Reasoning входит в output."
+}

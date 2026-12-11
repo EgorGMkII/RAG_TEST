@@ -1,0 +1,25 @@
+{
+  "scope": "20 distinct questions with the smallest positive-minus-top-related-negative gap; deliberately biased toward problematic cases. Textual inspection by the assistant, not a new gold annotation. IDs refer to review_examples.json. Raw data and qrels unchanged.",
+  "reviews": [
+    {"question_id": "6933", "label": "answers_question", "reason": "Абзац 6804 прямо описывает смертельную дуэль Пушкина в 1837 году и смерть через два дня."},
+    {"question_id": "6053", "label": "suspect_positive_or_ambiguous_question", "reason": "Золотой текст ответа: Андрианов/Алпатов, выбранный размеченный позитив: Небиеридзе, кандидат: Мирзоев. Похоже на смешение экранизаций. Не использовать как уверенный негатив без проверки."},
+    {"question_id": "697", "label": "answers_question", "reason": "44849 прямо называет Нестерова автором нужной картины."},
+    {"question_id": "6399", "label": "plausible_negative", "reason": "13435 — документальный фильм о Джентльменах удачи, а не режиссёр исходного фильма."},
+    {"question_id": "605", "label": "partial_answer", "reason": "43580 называет Балабанова режиссёром Брата 2, одного из двух фильмов вопроса. Отталкивать такой текст рискованно."},
+    {"question_id": "427", "label": "plausible_negative", "reason": "41235 говорит о клубе, название стадиона не содержит."},
+    {"question_id": "851", "label": "plausible_negative", "reason": "46946 упоминает Кончаловского, но говорит о соавторе сценария, не устанавливая режиссёра фильма."},
+    {"question_id": "671", "label": "plausible_negative", "reason": "44489 посвящён актрисе Марии Вальверде, не автору перечисленных произведений."},
+    {"question_id": "6039", "label": "answers_question", "reason": "2157 прямо указывает штаб-квартиру НАТО в Брюсселе."},
+    {"question_id": "6427", "label": "plausible_negative", "reason": "7609 описывает намерение инсценировать смерть, не её фактическую причину."},
+    {"question_id": "6702", "label": "plausible_negative", "reason": "21674 описывает приостановку и завершение вывода войск, не дату начала."},
+    {"question_id": "69", "label": "answers_question", "reason": "18809 косвенно, но явно идентифицирует оригинальную Мону Лизу как полотно из Лувра."},
+    {"question_id": "6570", "label": "answers_question", "reason": "18098 прямо называет Киитиро Тоёду основателем Toyota."},
+    {"question_id": "3054", "label": "answers_question", "reason": "29134 прямо определяет латунь как сплав меди с цинком."},
+    {"question_id": "841", "label": "ambiguous", "reason": "46795 говорит о паскалях для парциального давления пара, части атмосферного давления; это полезная, но косвенная информация."},
+    {"question_id": "70", "label": "answers_question", "reason": "36717 прямо называет Монтеня философом; историческая формулировка вопроса требует отдельной проверки."},
+    {"question_id": "3010", "label": "answers_question", "reason": "6828 явно идентифицирует жену Пушкина как Наталью Николаевну."},
+    {"question_id": "2118", "label": "answers_question", "reason": "49333 прямо указывает патрон АК-74 5,45×39; размеченный позитив при этом посвящён АК-12."},
+    {"question_id": "839", "label": "answers_question", "reason": "3725 связывает открытие закона всемирного тяготения с Ньютоном."},
+    {"question_id": "8002", "label": "partial_answer", "reason": "17451 прямо указывает имажинизм, одно из направлений золотого ответа."}
+  ]
+}

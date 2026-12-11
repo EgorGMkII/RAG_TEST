@@ -1,0 +1,8 @@
+{
+  "sample_seed": 2027,
+  "sample_size": 100,
+  "same_pairs_as": "luna_fewshot_100/input.jsonl",
+  "known_positives_provided": true,
+  "preserve_original_positives": true,
+  "judge": "GPT-6 Luna"
+}

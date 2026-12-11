@@ -1,0 +1,29 @@
+{
+  "agents": {
+    "/root/grouped_2075": {
+      "input_tokens": 152399,
+      "cached_input_tokens": 128512,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1631,
+      "reasoning_output_tokens": 888,
+      "total_tokens": 154030
+    },
+    "/root/grouped_6197": {
+      "input_tokens": 233992,
+      "cached_input_tokens": 206720,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1792,
+      "reasoning_output_tokens": 914,
+      "total_tokens": 235784
+    }
+  },
+  "total": {
+    "input_tokens": 386391,
+    "cached_input_tokens": 335232,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3423,
+    "reasoning_output_tokens": 1802,
+    "total_tokens": 389814,
+    "uncached_input_tokens": 51159
+  }
+}
