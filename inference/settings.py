@@ -19,5 +19,12 @@ class InferenceSettings(BaseModel):
 
     @classmethod
     def load(cls):
-        config = cls.model_validate_json(Path(os.getenv("INFERENCE_CONFIG", "configs/inference.json")).read_bytes())
-        return config.model_copy(update={"search_url": os.getenv("SEARCH_URL", config.search_url)})
+        path = Path(os.getenv("INFERENCE_CONFIG", "configs/inference.json"))
+        config = cls.model_validate_json(path.read_bytes()).model_dump()
+        for field, env in (
+            ("search_url", "SEARCH_URL"), ("llm_backend", "LLM_BACKEND"),
+            ("llm_url", "LLM_URL"), ("model", "LLM_MODEL"),
+        ):
+            if env in os.environ:
+                config[field] = os.environ[env]
+        return cls.model_validate(config)

@@ -2,13 +2,14 @@
 from threading import Lock
 from typing import Protocol
 
-import httpx
+from openai import AsyncOpenAI
+from starlette.concurrency import run_in_threadpool
 
 from .settings import InferenceSettings
 
 
 class LanguageModel(Protocol):
-    def generate(self, prompt: str) -> str: ...
+    async def generate(self, prompt: str) -> str: ...
 
 
 class LocalLLM:
@@ -22,7 +23,10 @@ class LocalLLM:
         self.limit = settings.max_new_tokens
         self.lock = Lock()
 
-    def generate(self, prompt: str) -> str:
+    async def generate(self, prompt: str) -> str:
+        return await run_in_threadpool(self._generate, prompt)
+
+    def _generate(self, prompt: str) -> str:
         import torch
 
         messages = [{"role": "user", "content": prompt}]
@@ -36,14 +40,15 @@ class LocalLLM:
 
 
 class RemoteLLM:
-    def __init__(self, settings: InferenceSettings, client: httpx.Client):
+    def __init__(self, settings: InferenceSettings, client: AsyncOpenAI):
         self.settings = settings
         self.client = client
 
-    def generate(self, prompt: str) -> str:
-        response = self.client.post(self.settings.llm_url.rstrip("/") + "/chat/completions", json={
-            "model": self.settings.model, "messages": [{"role": "user", "content": prompt}],
-            "max_tokens": self.settings.max_new_tokens, "temperature": 0,
-        })
-        response.raise_for_status()
-        return response.json()["choices"][0]["message"]["content"].strip()
+    async def generate(self, prompt: str) -> str:
+        response = await self.client.chat.completions.create(
+            model=self.settings.model,
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=self.settings.max_new_tokens,
+            temperature=0,
+        )
+        return (response.choices[0].message.content or "").strip()

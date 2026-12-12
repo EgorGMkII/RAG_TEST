@@ -2,6 +2,7 @@ import asyncio
 import json
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from indexing.api import create_app as index_app
@@ -61,7 +62,7 @@ def test_prompt_and_sources_obey_same_budget():
 
 def test_query_uses_http_and_reports_missing_evidence():
     class LLM:
-        def generate(self, prompt):
+        async def generate(self, prompt):
             assert "Москва" in prompt
             return "Москва"
 
@@ -95,7 +96,7 @@ def test_query_can_generate_while_another_search_waits():
             })
 
         class LLM:
-            def generate(self, prompt):
+            async def generate(self, prompt):
                 return "fast" if "[fast]" in prompt else "slow"
 
         app = inference_app(InferenceSettings(), transport=httpx.MockTransport(search), llm=LLM())
@@ -114,3 +115,66 @@ def test_query_can_generate_while_another_search_waits():
                 assert (await asyncio.wait_for(slow, timeout=5)).json()["answer"] == "slow"
 
     asyncio.run(scenario())
+
+
+def test_remote_llm_accepts_concurrent_http_requests():
+    async def scenario():
+        arrived = set()
+        both_arrived = asyncio.Event()
+
+        async def upstream(request):
+            if request.url.path == "/search":
+                question = json.loads(request.content)["question"]
+                return httpx.Response(200, json={
+                    "index_id": "v", "results": [{"id": question, "text": question}],
+                })
+            assert request.url.path == "/v1/chat/completions"
+            body = json.loads(request.content)
+            assert body["model"] == "test-model"
+            assert body["max_tokens"] == 16
+            [message] = body["messages"]
+            question = message["content"].rsplit(" ", 1)[-1]
+            assert f"[{question}] {question}" in message["content"]
+            arrived.add(question)
+            if len(arrived) == 2:
+                both_arrived.set()
+            await both_arrived.wait()
+            return httpx.Response(200, json={"choices": [{"message": {"content": question}}]})
+
+        settings = InferenceSettings(llm_backend="http", llm_url="http://llm/v1",
+                                     model="test-model", max_new_tokens=16)
+        app = inference_app(settings, transport=httpx.MockTransport(upstream))
+        async with app.router.lifespan_context(app), httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://inference",
+        ) as client:
+            responses = await asyncio.wait_for(asyncio.gather(
+                client.post("/query", json={"question": "first"}),
+                client.post("/query", json={"question": "second"}),
+            ), timeout=5)
+        assert [response.json()["answer"] for response in responses] == ["first", "second"]
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(("failure", "status"), [("timeout", 504), ("unavailable", 503)])
+def test_remote_llm_maps_sdk_errors_without_retry(failure, status, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "test-token")
+    generation_calls = 0
+
+    def upstream(request):
+        nonlocal generation_calls
+        if request.url.path == "/search":
+            return httpx.Response(200, json={
+                "index_id": "v", "results": [{"id": "1", "text": "source"}],
+            })
+        assert request.url.path == "/v1/chat/completions"
+        assert request.headers["authorization"] == "Bearer test-token"
+        generation_calls += 1
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Request timed out")
+        return httpx.Response(503, json={"error": {"message": "Unavailable"}})
+
+    settings = InferenceSettings(llm_backend="http", llm_url="http://llm/v1")
+    with TestClient(inference_app(settings, transport=httpx.MockTransport(upstream))) as client:
+        assert client.post("/query", json={"question": "test"}).status_code == status
+    assert generation_calls == 1

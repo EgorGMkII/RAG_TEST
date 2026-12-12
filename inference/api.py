@@ -1,9 +1,11 @@
 """Public Q&A API. The index service is accessed exclusively over HTTP."""
+import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, HTTPException
+from openai import APIError, APITimeoutError, AsyncOpenAI
 from pydantic import BaseModel, StringConstraints
 
 from .llm import LocalLLM, RemoteLLM
@@ -24,13 +26,18 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
             app.state.client = await stack.enter_async_context(
                 httpx.AsyncClient(timeout=settings.timeout, transport=transport)
             )
+            if settings.llm_backend == "http":
+                app.state.llm_client = await stack.enter_async_context(AsyncOpenAI(
+                    base_url=settings.llm_url,
+                    api_key=os.getenv("LLM_API_KEY") or "EMPTY",
+                    timeout=settings.timeout,
+                    max_retries=0,
+                    http_client=httpx.AsyncClient(transport=transport) if transport is not None else None,
+                ))
             if llm is not None:
                 app.state.llm = llm
             elif settings.llm_backend == "http":
-                generation_client = stack.enter_context(
-                    httpx.Client(timeout=settings.timeout, transport=transport)
-                )
-                app.state.llm = RemoteLLM(settings, generation_client)
+                app.state.llm = RemoteLLM(settings, app.state.llm_client)
             else:
                 app.state.llm = LocalLLM(settings)
             yield
@@ -47,9 +54,8 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
             response = await app.state.client.get(settings.search_url.rstrip("/") + "/ready")
             response.raise_for_status()
             if settings.llm_backend == "http":
-                models = await app.state.client.get(settings.llm_url.rstrip("/") + "/models")
-                models.raise_for_status()
-        except httpx.HTTPError as exc:
+                await app.state.llm_client.models.list()
+        except (httpx.HTTPError, APIError) as exc:
             raise HTTPException(503, "Upstream service unavailable") from exc
         return {"index_id": response.json()["index_id"], "model": settings.model}
 
@@ -57,9 +63,9 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
     async def query(body: Query):
         try:
             return await answer_question(body.question, settings, app.state.client, app.state.llm)
-        except httpx.TimeoutException as exc:
+        except (httpx.TimeoutException, APITimeoutError) as exc:
             raise HTTPException(504, "Upstream timeout") from exc
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, APIError) as exc:
             raise HTTPException(503, "Search or generation service unavailable") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc

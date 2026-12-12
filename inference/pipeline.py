@@ -1,6 +1,5 @@
 """Retrieve once, select context and return the evidence used for generation."""
 import httpx
-from starlette.concurrency import run_in_threadpool
 
 from .llm import LanguageModel
 from .settings import InferenceSettings
@@ -32,7 +31,7 @@ async def answer_question(
     response.raise_for_status()
     found = response.json()
     prompt, sources = prepare_prompt(question, found["results"], settings.context_chars)
-    answer = await run_in_threadpool(llm.generate, prompt) if sources else "В найденных фрагментах недостаточно данных."
+    answer = await llm.generate(prompt) if sources else "В найденных фрагментах недостаточно данных."
     if not answer:
         raise RuntimeError("LLM returned an empty answer")
     return {"answer": answer, "sources": sources, "index_id": found["index_id"]}

@@ -20,6 +20,7 @@ services:
       - "8000:8000"
     environment:
       SEARCH_URL: http://index:8001
+      LLM_API_KEY: ${LLM_API_KEY:-}
     volumes:
       - ./configs:/app/configs:ro
       - ${HF_HUB_MOUNT:-hf-cache}:/root/.cache/huggingface/hub

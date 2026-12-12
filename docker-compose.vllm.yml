@@ -1,0 +1,30 @@
+services:
+  inference:
+    environment:
+      LLM_BACKEND: http
+      LLM_URL: http://llm:8000/v1
+      LLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+    depends_on:
+      llm:
+        condition: service_started
+
+  llm:
+    profiles: [gpu]
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.22.0}
+    gpus: all
+    ipc: host
+    command:
+      - --model
+      - ${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      - --max-model-len
+      - "${VLLM_MAX_MODEL_LEN:-4096}"
+      - --max-num-seqs
+      - "${VLLM_MAX_NUM_SEQS:-8}"
+      - --max-num-batched-tokens
+      - "${VLLM_MAX_BATCHED_TOKENS:-4096}"
+      - --gpu-memory-utilization
+      - "${VLLM_GPU_MEMORY_UTILIZATION:-0.75}"
+      - --generation-config
+      - vllm
+    volumes:
+      - ${HF_HUB_MOUNT:-hf-cache}:/root/.cache/huggingface/hub
