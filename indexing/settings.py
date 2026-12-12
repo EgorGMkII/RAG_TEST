@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from retrieval.load import SearchMode
 from retrieval.preprocessing import Preprocessing
@@ -13,7 +13,9 @@ class IndexSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     data_dir: Path = Path("data/raw/rubq")
     index_dir: Path = Path("artifacts/versions")
+    read_only: bool = False
     mode: SearchMode = "dense"
+    top_k: PositiveInt = Field(default=4, le=1000)
     vector_backend: Literal["faiss", "qdrant"] = "faiss"
     qdrant_url: str = "http://localhost:6333"
     model: str = "intfloat/multilingual-e5-base"

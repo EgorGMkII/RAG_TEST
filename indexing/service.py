@@ -38,12 +38,13 @@ class IndexService:
         self.active = None
         self.build_lock = Lock()
         self.activate_lock = Lock()
-        self.search_lock = Lock()
 
     def encoder(self):
         """Создать энкодер по настройкам; для режима BM25 вернуть None."""
         if self.settings.mode != "bm25":
-            return self.encoder_factory(self.settings)
+            encoder = self.encoder_factory(self.settings)
+            logger.info("Loaded encoder %s", self.settings.model)
+            return encoder
 
     def start(self):
         """Подготовить каталог версий и восстановить активный Retriever.
@@ -52,17 +53,16 @@ class IndexService:
         из settings.index_dir/active.json. При отсутствии файла сервис ждёт
         сборки и активации версии через API.
         """
-        self.root.mkdir(parents=True, exist_ok=True)
-        for file in self.root.glob("*/status.json"):
-            status = json.loads(file.read_bytes())
-            if status["state"] == "building":
-                write_json(file, {**status, "state": "failed", "error": "Build interrupted"})
-        pointer = self.root / "active.json"
-        if pointer.exists():
-            try:
-                self.activate(json.loads(pointer.read_bytes())["index_id"])
-            except (ValueError, KeyError, OSError):
-                logger.exception("Cannot load active version. Build or activate a compatible index.")
+        if not self.settings.read_only:
+            self.root.mkdir(parents=True, exist_ok=True)
+            for file in self.root.glob("*/status.json"):
+                status = json.loads(file.read_bytes())
+                if status["state"] == "building":
+                    write_json(file, {**status, "state": "failed", "error": "Build interrupted"})
+        try:
+            self.current()
+        except (ValueError, KeyError, OSError):
+            logger.exception("Cannot load active version. Build or activate a compatible index.")
 
     def reserve(self):
         """Зарезервировать одну сборку и вернуть путь нового каталога версии.
@@ -116,19 +116,40 @@ class IndexService:
         """Прочитать status.json версии с именем каталога index_id."""
         return json.loads((self.root / index_id / "status.json").read_bytes())
 
-    def activate(self, index_id: str):
-        """Загрузить готовую версию index_id и переключить на неё поиск.
+    def _load(self, index_id: str):
+        """Открыть готовую версию без записи в общий каталог."""
+        status = self.status(index_id)
+        if status["state"] != "ready":
+            raise ValueError("Version is not ready")
+        retriever = load_retriever(
+            self.root / index_id, self.encoder(), mode=self.settings.mode,
+            candidate_k=self.settings.candidate_k, rrf_constant=self.settings.rrf_constant,
+            store=self.store,
+        )
+        return status, retriever
 
-        Создаёт Retriever через load_retriever(), сохраняет ID в active.json
-        и заменяет self.active парой (статус версии, Retriever).
-        """
+    def current(self):
+        """Обновить локальный Retriever при смене опубликованной версии."""
+        pointer = self.root / "active.json"
+        try:
+            index_id = json.loads(pointer.read_bytes())["index_id"]
+        except FileNotFoundError:
+            return None
+        current = self.active
+        if current and current[0]["index_id"] == index_id:
+            return current
         with self.activate_lock:
-            status = self.status(index_id)
-            if status["state"] != "ready":
-                raise ValueError("Version is not ready")
-            retriever = load_retriever(self.root / index_id, self.encoder(), mode=self.settings.mode,
-                                       candidate_k=self.settings.candidate_k, rrf_constant=self.settings.rrf_constant,
-                                       store=self.store)
+            # Пока ждали блокировку, версия могла смениться или уже загрузиться.
+            index_id = json.loads(pointer.read_bytes())["index_id"]
+            if self.active is None or self.active[0]["index_id"] != index_id:
+                self.active = self._load(index_id)
+                logger.info("Loaded index %s (%s)", index_id, self.settings.mode)
+            return self.active
+
+    def activate(self, index_id: str):
+        """Опубликовать версию для всех реплик после успешной загрузки."""
+        with self.activate_lock:
+            current = self._load(index_id)
             write_json(self.root / "active.json", {"index_id": index_id})
-            self.active = (status, retriever)
+            self.active = current
             logger.info("Activated %s (%s)", index_id, self.settings.mode)

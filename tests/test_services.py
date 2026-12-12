@@ -12,6 +12,23 @@ from inference.api import create_app as inference_app
 from inference.pipeline import prepare_prompt
 from inference.settings import InferenceSettings
 from retrieval.preprocessing import Preprocessing
+from retrieval.types import SearchHit
+
+
+def test_request_logs_status_latency_and_omits_input(tmp_path, caplog):
+    caplog.set_level("INFO", logger="uvicorn.error")
+    service = IndexService(IndexSettings(index_dir=tmp_path))
+    with TestClient(index_app(service)) as client:
+        assert client.post("/search?token=private", json={"question": "secret"}).status_code == 503
+    with TestClient(inference_app(InferenceSettings(), llm=object())) as client:
+        assert client.get("/health").status_code == 200
+
+    logs = [(r.levelname, r.getMessage()) for r in caplog.records if r.name == "uvicorn.error"]
+    (error_level, error), (ok_level, ok) = logs
+    assert error_level == "ERROR" and error.startswith("POST /search status=503 duration=")
+    assert ok_level == "INFO" and ok.startswith("GET /health status=200 duration=")
+    assert float(ok.split("duration=")[1].removesuffix("ms")) >= 0
+    assert "private" not in error and "secret" not in error
 
 
 def test_preprocessing_is_configurable():
@@ -51,6 +68,84 @@ def test_index_lifecycle_bm25(tmp_path, bm25_tokenizer):
         assert client.get("/ready").json()["index_id"] == version
     with TestClient(index_app(IndexService(settings))) as restarted:
         assert restarted.get("/ready").json()["index_id"] == version
+
+
+def test_replica_tracks_publication_and_rollback(tmp_path, bm25_tokenizer):
+    settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25")
+    writer = IndexService(settings)
+    writer.start()
+    replica = IndexService(settings.model_copy(update={"read_only": True}))
+    source = tmp_path / "docs.json"
+    first = writer.reserve()
+    with TestClient(index_app(replica)) as client:
+        assert writer.status(first.name)["state"] == "building"
+        assert client.get("/ready").status_code == 503
+        assert client.post("/indexes/build", json={"path": source.name}).status_code == 403
+        assert client.post(f"/indexes/{first.name}/activate").status_code == 403
+
+        source.write_text(json.dumps([{"uid": 1, "text": "мост"}]))
+        writer.build(first, source)
+        writer.activate(first.name)
+        assert client.get("/ready").json()["index_id"] == first.name
+        cached = replica.active
+        assert client.post("/search", json={"question": "мост"}).json()["results"][0]["id"] == "1"
+        assert replica.active is cached
+
+        second = writer.reserve()
+        source.write_text(json.dumps([{"uid": 2, "text": "мост"}]))
+        writer.build(second, source)
+        writer.activate(second.name)
+        result = client.post("/search/batch", json={"questions": ["мост"]}).json()
+        assert result["index_id"] == second.name
+        assert result["results"][0][0]["id"] == "2"
+        writer.activate(first.name)
+        assert client.post("/search", json={"question": "мост"}).json()["index_id"] == first.name
+
+
+def test_search_worker_batches_and_routes_results(tmp_path):
+    calls = []
+
+    class Retriever:
+        def search_many(self, questions, top_k):
+            calls.append((questions, top_k))
+            if "fail" in questions:
+                raise RuntimeError("Search failed")
+            return [[SearchHit(q, q, 1.0)] for q in questions]
+
+    service = IndexService(IndexSettings(index_dir=tmp_path, top_k=3))
+    status = {"index_id": "v1", "source_sha256": "hash"}
+    service.current = lambda: (status, Retriever())
+    app = index_app(service)
+
+    async def run():
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with app.router.lifespan_context(app), httpx.AsyncClient(
+            transport=transport, base_url="http://index", timeout=5
+        ) as client:
+            def search(q):
+                return client.post("/search", json={"question": q})
+
+            override = await client.post("/search", json={"question": "a", "top_k": 1})
+            assert override.status_code == 422
+            first, pair, last = await asyncio.gather(
+                search("a"),
+                client.post("/search/batch", json={"questions": ["b", "c"]}),
+                search("d"),
+            )
+            assert calls == [(["a", "b", "c", "d"], 3)]
+            assert pair.json()["top_k"] == 3
+            assert first.json()["results"][0]["id"] == "a"
+            assert [row[0]["id"] for row in pair.json()["results"]] == ["b", "c"]
+            assert last.json()["results"][0]["id"] == "d"
+            large = [str(i) for i in range(40)]
+            _, response = await asyncio.gather(search("x"), client.post("/search/batch", json={"questions": large}))
+            assert calls[-2:] == [(["x"], 3), (large, 3)]
+            assert [row[0]["id"] for row in response.json()["results"]] == large
+            failed = await asyncio.gather(search("fail"), search("e"))
+            assert [r.status_code for r in failed] == [500, 500]
+            assert (await search("f")).json()["index_id"] == "v1"
+
+    asyncio.run(asyncio.wait_for(run(), timeout=10))
 
 
 def test_prompt_and_sources_obey_same_budget():

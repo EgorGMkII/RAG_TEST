@@ -26,8 +26,7 @@ def prepare_prompt(question: str, hits: list[dict], budget: int) -> tuple[str, l
 async def answer_question(
     question: str, settings: InferenceSettings, client: httpx.AsyncClient, llm: LanguageModel,
 ):
-    response = await client.post(settings.search_url.rstrip("/") + "/search",
-                                 json={"question": question, "top_k": settings.top_k})
+    response = await client.post(settings.search_url.rstrip("/") + "/search", json={"question": question})
     response.raise_for_status()
     found = response.json()
     prompt, sources = prepare_prompt(question, found["results"], settings.context_chars)

@@ -12,7 +12,6 @@ class InferenceSettings(BaseModel):
     llm_url: str = "http://localhost:8080/v1"
     model: str = "Qwen/Qwen2.5-1.5B-Instruct"
     device: str | None = None
-    top_k: PositiveInt = 4
     context_chars: PositiveInt = 6000
     max_new_tokens: PositiveInt = 128
     timeout: PositiveInt = 60

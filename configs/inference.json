@@ -2,7 +2,6 @@
   "search_url": "http://127.0.0.1:8001",
   "llm_backend": "local",
   "model": "Qwen/Qwen2.5-1.5B-Instruct",
-  "top_k": 4,
   "context_chars": 6000,
   "max_new_tokens": 128,
   "timeout": 60

@@ -1,4 +1,5 @@
 """Public Q&A API. The index service is accessed exclusively over HTTP."""
+import logging
 import os
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Annotated
@@ -8,9 +9,13 @@ from fastapi import FastAPI, HTTPException
 from openai import APIError, APITimeoutError, AsyncOpenAI
 from pydantic import BaseModel, StringConstraints
 
+from request_logging import log_request
+
 from .llm import LocalLLM, RemoteLLM
 from .pipeline import answer_question
 from .settings import InferenceSettings
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class Query(BaseModel):
@@ -40,9 +45,11 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
                 app.state.llm = RemoteLLM(settings, app.state.llm_client)
             else:
                 app.state.llm = LocalLLM(settings)
+                logger.info("Loaded local LLM %s", settings.model)
             yield
 
     app = FastAPI(title="Question answering", lifespan=lifespan)
+    app.middleware("http")(log_request)
 
     @app.get("/health")
     def health():
