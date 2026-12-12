@@ -15,21 +15,9 @@ Recall@10 E5-base dense — 0.8192, BM25 — 0.5179, гибрид RRF — 0.7765
 Из корня проекта, с уже созданным `retriever`, работающим по полному корпусу:
 
 ```python
-import json
-from pathlib import Path
-from rubq_eval.data import RuBQDataset
-from rubq_eval.experiment import evaluate_retriever
+from rubq_eval import load_benchmark, evaluate_retriever
 
-saved = json.loads(Path("data/processed/rubq/sub_dev_40/dataset.json").read_text(encoding="utf-8"))
-paragraphs = json.loads(Path(saved["corpus_path"]).read_text(encoding="utf-8"))
-dataset = RuBQDataset(
-    corpus={str(row["uid"]): row["text"] for row in paragraphs},
-    queries=saved["queries"],
-    qrels={qid: set(ids) for qid, ids in saved["qrels"].items()},
-    split=saved["source_split"],
-    statistics={},
-    data_hashes=saved["data_hashes"],
-)
+dataset = load_benchmark("data/processed/rubq/sub_dev_40/dataset.json")
 result = evaluate_retriever(retriever=retriever, dataset=dataset, run_name="sub-dev-40")
 result.metrics
 ```
@@ -49,6 +37,6 @@ result.metrics
 - Для стабильного сравнения запусков используйте эти же 40 вопросов и qrels.
   Изменение разметки потребует отдельной версии набора.
 
-Материалы разметки: `scratch/annotation/top50_twenty` и
-`scratch/annotation/top50_next_twenty`. Подробный результат оценки:
-`scratch/annotation/top50_next_twenty/retrieval_report.md`.
+Материалы разметки: `research/scratch/annotation/top50_twenty` и
+`research/scratch/annotation/top50_next_twenty`. Подробный результат оценки:
+`research/scratch/annotation/top50_next_twenty/retrieval_report.md`.

@@ -1,0 +1,16 @@
+{
+  "data_dir": "data/raw/rubq",
+  "index_dir": "artifacts/versions",
+  "mode": "dense",
+  "vector_backend": "faiss",
+  "qdrant_url": "http://localhost:6333",
+  "model": "intfloat/multilingual-e5-base",
+  "max_length": 512,
+  "query_prefix": "query: ",
+  "document_prefix": "passage: ",
+  "candidate_k": 100,
+  "rrf_constant": 60,
+  "batch_size": 8,
+  "min_chars": 10,
+  "preprocessing": {"unicode_nfc": true, "collapse_spaces": true}
+}

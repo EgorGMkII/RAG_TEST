@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!configs/
+!configs/*.json
+!retrieval/
+!retrieval/*.py
+!indexing/
+!indexing/*.py
+!inference/
+!inference/*.py

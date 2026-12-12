@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from rubq_eval import DataValidationError, load_rubq, prepare_rubq
+from rubq_eval import DataValidationError, load_benchmark, load_rubq, prepare_rubq
+from retrieval.files import sha256_file
 
 
 @pytest.fixture
@@ -61,3 +62,41 @@ def test_load_is_local_and_hashes_source_bytes(records, tmp_path, monkeypatch):
     dataset = load_rubq(tmp_path)
     assert all(len(value) == 64 for value in dataset.data_hashes.values())
     assert dataset.split == "dev"
+
+
+def write_benchmark(tmp_path, records):
+    corpus_path = tmp_path / "paragraphs.json"
+    corpus_path.write_text(json.dumps(records[0]), encoding="utf-8")
+    saved = {
+        "source_split": "dev", "corpus_path": corpus_path.name,
+        "data_hashes": {corpus_path.name: sha256_file(corpus_path)},
+        "queries": {"40": "Вопрос?"}, "qrels": {"40": ["7", "91"]},
+    }
+    path = tmp_path / "dataset.json"
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    return path, saved
+
+
+def test_prepared_benchmark_uses_its_qrels_and_full_corpus_without_dev_file(records, tmp_path):
+    path, _ = write_benchmark(tmp_path, records)
+    dataset = load_benchmark(path.name, root=tmp_path)
+    assert dataset.queries == {"40": "Вопрос?"}
+    assert dataset.qrels == {"40": {"7", "91"}}
+    assert dataset.corpus == {"91": " Текст! ", "7": " Текст! "}
+    assert dataset.statistics["documents"] == 2
+    assert dataset.statistics["total_queries"] == 1
+    assert dataset.data_hashes[path.name] == sha256_file(path)
+
+
+@pytest.mark.parametrize("failure", ["corpus_changed", "missing_positive", "extra_qrels"])
+def test_prepared_benchmark_rejects_mismatched_corpus_and_annotations(records, tmp_path, failure):
+    path, saved = write_benchmark(tmp_path, records)
+    if failure == "corpus_changed":
+        (tmp_path / "paragraphs.json").write_text('[{"uid": 7, "text": "changed"}]', encoding="utf-8")
+    elif failure == "missing_positive":
+        saved["qrels"]["40"].append("800")
+    else:
+        saved["qrels"]["unknown"] = ["7"]
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_benchmark(path, root=tmp_path)

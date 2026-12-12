@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from rank_bm25 import BM25Okapi
 
+from indexing.bm25 import build_bm25, save_bm25
 from retrieval.bm25 import BM25Index
 
 pytestmark = pytest.mark.usefixtures("bm25_tokenizer")
@@ -13,7 +14,7 @@ CORPUS = {"a": "мост мост река", "b": "мост река", "c": "м�
 
 
 def test_precomputed_weights_equal_direct_bm25():
-    actual = BM25Index(CORPUS)
+    actual = build_bm25(CORPUS)
     tokens = actual.tokenize(list(CORPUS.values()))
     direct = BM25Okapi(tokens, k1=1.5, b=.75, epsilon=.25)
     for question in ["МОСТ река", "мост мост", "песок", "несуществующий", ""]:
@@ -27,9 +28,9 @@ def test_precomputed_weights_equal_direct_bm25():
 
 
 def test_bm25_load_does_not_tokenize_corpus(tmp_path):
-    original = BM25Index(CORPUS)
+    original = build_bm25(CORPUS)
     path = tmp_path / "бм25"
-    original.save(path)
+    save_bm25(original, path)
     with patch.object(BM25Index, "tokenize", side_effect=AssertionError("Must load ready postings")):
         restored = BM25Index.load(path, CORPUS)
     assert restored.search("река мост", 10) == original.search("река мост", 10)

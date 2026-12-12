@@ -1,0 +1,20 @@
+"""Versioned vector storage interface used by the index service."""
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+
+class VectorIndex(Protocol):
+    paragraph_ids: list[str]
+
+    @property
+    def dimension(self) -> int: ...
+
+    def search(self, query_embeddings: np.ndarray, *, k: int) -> list[list[tuple[str, float]]]: ...
+
+
+class VectorStore(Protocol):
+    def write(self, version: Path, vectors: np.ndarray, ids: list[str], model: str) -> dict: ...
+
+    def open(self, version: Path, model: str) -> VectorIndex: ...

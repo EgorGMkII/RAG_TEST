@@ -1,0 +1,27 @@
+services:
+  index:
+    build:
+      context: .
+      dockerfile: indexing/Dockerfile
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./data/raw/rubq:/app/data/raw/rubq:ro
+      - ./artifacts/versions:/app/artifacts/versions
+      - ${HF_HUB_MOUNT:-hf-cache}:/root/.cache/huggingface/hub
+  inference:
+    build:
+      context: .
+      dockerfile: inference/Dockerfile
+    depends_on:
+      - index
+    ports:
+      - "8000:8000"
+    environment:
+      SEARCH_URL: http://index:8001
+    volumes:
+      - ./configs:/app/configs:ro
+      - ${HF_HUB_MOUNT:-hf-cache}:/root/.cache/huggingface/hub
+volumes:
+  hf-cache:

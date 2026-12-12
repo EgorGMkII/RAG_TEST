@@ -1,0 +1,84 @@
+"""Локальная загрузка текстовых записей и проверки качества до векторизации."""
+
+import json
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from pathlib import Path
+from statistics import mean
+from typing import Any
+
+from retrieval.files import sha256_file
+
+
+class DataValidationError(ValueError):
+    def __init__(self, message: str, report: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.report = report
+
+
+def _lengths(values: Iterable[int]) -> dict[str, int | float]:
+    lengths = sorted(values)
+    result = {f"p{p}": lengths[round((len(lengths) - 1) * p / 100)] for p in (50, 90, 95, 99)}
+    return {"min": lengths[0], **result, "max": lengths[-1], "mean": mean(lengths)}
+
+
+def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dict[str, Any]:
+    """Статистика исходных текстов и ID. Тексты не очищаются и не фильтруются."""
+    if not rows:
+        raise ValueError("Expected a non-empty RuBQ JSON array")
+    ids, empty, texts = [], [], defaultdict(list)
+    for row in rows:
+        uid = str(row["uid"])
+        text = row[text_field]
+        ids.append(uid)
+        if not text.strip():
+            empty.append(uid)
+        texts[text].append(uid)
+    duplicates = {uid: count for uid, count in Counter(ids).items() if count > 1}
+    groups = [uids for uids in texts.values() if len(uids) > 1]
+    return {
+        "count": len(rows),
+        "empty_text_ids": empty,
+        "duplicate_ids": duplicates,
+        "identical_text_groups": groups,
+        "identical_text_group_count": len(groups),
+        "identical_text_extra_count": sum(len(group) - 1 for group in groups),
+        "length_characters": _lengths(len(row[text_field]) for row in rows),
+        "length_whitespace_words": _lengths(len(row[text_field].split()) for row in rows),
+    }
+
+
+def validate_data_quality(report: dict[str, dict[str, Any]]) -> None:
+    """Остановить подготовку при пустых текстах или повторных ID."""
+    for kind, details in report.items():
+        if details["empty_text_ids"] or details["duplicate_ids"]:
+            raise DataValidationError(
+                f"Invalid {kind}: empty text IDs={details['empty_text_ids'][:10]}, "
+                f"duplicate IDs={list(details['duplicate_ids'])[:10]}. "
+                "Preparation stopped; inspect exception.report. Source data were not changed.",
+                report,
+            )
+
+
+def load_records(path: str | Path) -> tuple[list[dict[str, Any]], str]:
+    """Прочитать локальный JSON и проверить его хеш, если рядом есть manifest."""
+    path = Path(path)
+    digest = sha256_file(path)
+    manifest_path = path.parent / "manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entry = manifest["files"].get(path.name)
+        if entry is not None and digest != entry["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for {path.name}; source file differs from manifest")
+    return json.loads(path.read_bytes()), digest
+
+
+def load_corpus(path: str | Path = "data/raw/rubq/RuBQ_2.0_paragraphs.json") -> dict[str, str]:
+    """Загрузить только абзацы: исходный ID → исходный текст, без benchmark.
+
+    Пустые тексты и повторные ID останавливают загрузку. Текстовые дубликаты
+    с разными ID и короткие тексты сохраняются. Скачивания и очистки здесь нет.
+    """
+    paragraphs, _ = load_records(path)
+    validate_data_quality({"corpus": inspect_records(paragraphs)})
+    return {str(row["uid"]): row["text"] for row in paragraphs}
