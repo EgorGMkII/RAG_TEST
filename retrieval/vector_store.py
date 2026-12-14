@@ -11,6 +11,10 @@ class VectorIndex(Protocol):
     @property
     def dimension(self) -> int: ...
 
+    def get_vectors(self, ids: list[str]) -> np.ndarray:
+        """Вернуть матрицу эмбеддингов в порядке запрошенных ID."""
+        ...
+
     def search(self, query_embeddings: np.ndarray, *, k: int) -> list[list[tuple[str, float]]]: ...
 
 

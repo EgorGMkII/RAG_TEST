@@ -38,6 +38,8 @@ def test_qdrant_roundtrip_matches_faiss_and_preserves_versions(tmp_path, qdrant)
             atomic_write(path / "retrieval.json", json.dumps({"vector_store": descriptor}).encode())
             index = store.open(path, "test-model")
             assert index.dimension == 2 and index.paragraph_ids == ids
+            np.testing.assert_array_equal(index.get_vectors([ids[2], ids[0]]), vectors[[2, 0]])
+            assert index.get_vectors([]).shape == (0, 2)
             for hits, reference in zip(index.search(queries, k=5), expected):
                 assert [uid for uid, _ in hits] == [uid for uid, _ in reference]
                 np.testing.assert_allclose([s for _, s in hits], [s for _, s in reference], atol=1e-6)

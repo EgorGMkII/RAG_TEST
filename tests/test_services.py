@@ -38,7 +38,7 @@ def test_preprocessing_is_configurable():
 
 
 def test_index_lifecycle_bm25(tmp_path, bm25_tokenizer):
-    settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25")
+    settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25", min_chars=3)
     corpus = tmp_path / "docs.json"
     corpus.write_text(json.dumps([{"uid": 1, "text": " мост   река "},
                                   {"uid": 2, "text": "песок"}, {"uid": 3, "text": "кот"}]))
@@ -70,6 +70,57 @@ def test_index_lifecycle_bm25(tmp_path, bm25_tokenizer):
         assert restarted.get("/ready").json()["index_id"] == version
 
 
+def test_incremental_build_filters_and_reuses_by_id(tmp_path):
+    import torch
+    from retrieval.config import EncoderConfig
+    from retrieval.encoder import Encoder
+
+    calls = []
+
+    class Model:
+        def state_dict(self):
+            return {"weight": torch.tensor(weight)}
+
+        def encode_document(self, texts, **kwargs):
+            calls.append(texts)
+            return [[len(text), weight] for text in texts]
+
+    weight = 1
+    settings = IndexSettings(index_dir=tmp_path / "versions", min_chars=3)
+    service = IndexService(settings, encoder_factory=lambda _: Encoder(Model(), EncoderConfig("test")))
+    source = tmp_path / "docs.json"
+
+    def build(documents):
+        source.write_text(json.dumps([{"uid": k, "text": v} for k, v in documents.items()]))
+        version = service.reserve()
+        service.build(version, source)
+        assert service.status(version.name)["state"] == "ready"
+        return version
+
+    first = build({"a": "aaa", "b": "bbbb", "c": "ccccc", "d": "aaa",
+                   "short": "a", "empty": " ", "broken": "a\ufffdb"})
+    assert calls == [["aaa", "bbbb", "ccccc", "aaa"]]
+    report = json.loads((first / "quality.json").read_bytes())
+    assert report["broken_character_ids"] == ["broken"]
+    assert report["short_ids"] == ["short", "empty"]
+    service.activate(first.name)
+    updated = {"c": "ccccc", "b": "changed", "e": "added!", "a": "aaa"}
+    second = build(updated)
+    assert calls[1:] == [["changed", "added!"]]
+    assert service.current()[0]["index_id"] == first.name
+    service.activate(second.name)
+    retriever = service.current()[1]
+    assert retriever.corpus == updated
+    assert retriever.index.paragraph_ids == list(updated)
+    vectors = retriever.index.get_vectors(list(updated))
+    assert vectors[:, 0] / vectors[:, 1] == pytest.approx([5, 7, 6, 3])
+    build({"a": "aaa", "c": "ccccc"})
+    assert len(calls) == 2
+    weight = 2
+    build(updated)
+    assert calls[2:] == [list(updated.values())]
+
+
 def test_writer_marks_interrupted_build_failed_on_restart(tmp_path):
     settings = IndexSettings(index_dir=tmp_path)
     index_id = IndexService(settings).reserve().name
@@ -83,7 +134,7 @@ def test_writer_marks_interrupted_build_failed_on_restart(tmp_path):
 
 
 def test_replica_tracks_publication_and_rollback(tmp_path, bm25_tokenizer):
-    settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25")
+    settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25", min_chars=3)
     writer = IndexService(settings)
     writer.start()
     replica = IndexService(settings.model_copy(update={"read_only": True}))

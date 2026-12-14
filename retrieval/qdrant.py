@@ -15,6 +15,19 @@ class QdrantIndex:
     paragraph_ids: list[str]
     dimension: int
 
+    def get_vectors(self, ids: list[str]) -> np.ndarray:
+        positions = {uid: i for i, uid in enumerate(self.paragraph_ids)}
+        vectors = np.empty((len(ids), self.dimension), dtype=np.float32)
+        for start in range(0, len(ids), 256):
+            rows = [positions[uid] for uid in ids[start:start + 256]]
+            points = self.client.retrieve(
+                collection_name=self.collection, ids=rows, with_vectors=True, with_payload=False
+            )
+            # Порядок точек в ответе сервера может отличаться от порядка запроса.
+            by_id = {point.id: point.vector for point in points}
+            vectors[start:start + len(rows)] = [by_id[i] for i in rows]
+        return vectors
+
     def search(self, query_embeddings: np.ndarray, *, k: int) -> list[list[tuple[str, float]]]:
         responses = self.client.query_batch_points(
             collection_name=self.collection,

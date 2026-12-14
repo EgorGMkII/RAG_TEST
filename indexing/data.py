@@ -1,6 +1,7 @@
 """Локальная загрузка текстовых записей и проверки качества до векторизации."""
 
 import json
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
@@ -8,6 +9,9 @@ from statistics import mean
 from typing import Any
 
 from retrieval.files import sha256_file
+
+# Символ замены, одиночные суррогаты и управляющие символы, кроме табуляции и перевода строк.
+BROKEN_CHAR = re.compile(r"[\ufffd\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
 class DataValidationError(ValueError):
@@ -27,18 +31,22 @@ def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dic
     if not rows:
         raise ValueError("Expected a non-empty RuBQ JSON array")
     ids, empty, texts = [], [], defaultdict(list)
+    broken = []
     for row in rows:
         uid = str(row["uid"])
         text = row[text_field]
         ids.append(uid)
         if not text.strip():
             empty.append(uid)
+        if BROKEN_CHAR.search(text):
+            broken.append(uid)
         texts[text].append(uid)
     duplicates = {uid: count for uid, count in Counter(ids).items() if count > 1}
     groups = [uids for uids in texts.values() if len(uids) > 1]
     return {
         "count": len(rows),
         "empty_text_ids": empty,
+        "broken_character_ids": broken,
         "duplicate_ids": duplicates,
         "identical_text_groups": groups,
         "identical_text_group_count": len(groups),
@@ -49,12 +57,14 @@ def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dic
 
 
 def validate_data_quality(report: dict[str, dict[str, Any]]) -> None:
-    """Остановить подготовку при пустых текстах или повторных ID."""
+    """Остановить подготовку при пустых или повреждённых текстах либо повторных ID."""
     for kind, details in report.items():
-        if details["empty_text_ids"] or details["duplicate_ids"]:
+        broken = details["broken_character_ids"]
+        if details["empty_text_ids"] or details["duplicate_ids"] or broken:
             raise DataValidationError(
                 f"Invalid {kind}: empty text IDs={details['empty_text_ids'][:10]}, "
-                f"duplicate IDs={list(details['duplicate_ids'])[:10]}. "
+                f"duplicate IDs={list(details['duplicate_ids'])[:10]}, "
+                f"broken character IDs={broken[:10]}. "
                 "Preparation stopped; inspect exception.report. Source data were not changed.",
                 report,
             )

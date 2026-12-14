@@ -44,6 +44,21 @@ def test_corpus_checks_manifest_without_requiring_other_source_files(tmp_path):
         load_corpus(path)
 
 
+def test_broken_characters_report_only_affected_documents(tmp_path):
+    path = tmp_path / "paragraphs.json"
+    rows = [
+        {"uid": 1, "text": "Ёж\tи яблоко\r\n🍎"},
+        {"uid": 2, "text": "те\ufffdст\ufffd"},
+        {"uid": 3, "text": "a\x00b"},
+        {"uid": 4, "text": "a\ud800b"},
+        {"uid": 5, "text": "a\x81b"},
+    ]
+    path.write_text(json.dumps(rows), encoding="utf-8")
+    with pytest.raises(DataValidationError) as error:
+        load_corpus(path)
+    assert error.value.report["corpus"]["broken_character_ids"] == ["2", "3", "4", "5"]
+
+
 def test_indexing_import_does_not_load_benchmark_or_model_dependencies():
     subprocess.run([sys.executable, "-c", "\n".join([
         "import sys",

@@ -7,7 +7,7 @@ from uuid import uuid4
 from retrieval.load import load_retriever
 from retrieval.vector_store import VectorStore
 from .build import index_corpus
-from .data import inspect_records, load_records, validate_data_quality
+from .data import inspect_records, load_records
 from .settings import IndexSettings, make_encoder, make_store
 from .versions import FileVersionRepository, VersionRepository, write_json
 
@@ -87,11 +87,22 @@ class IndexService:
             report["short_ids"] = [str(row["uid"]) for row in rows
                                    if len(row["text"].strip()) < self.settings.min_chars]
             write_json(version / "quality.json", report)
-            logger.info("Index %s: %d documents, %d short, %d repeated texts",
-                        version.name, len(rows), len(report["short_ids"]), report["identical_text_extra_count"])
-            validate_data_quality({"corpus": report})
-            corpus = {str(row["uid"]): row["text"] for row in rows}
+            logger.info(
+                "Index %s: %d documents, %d short, %d repeated texts, %d with broken characters",
+                version.name, len(rows), len(report["short_ids"]),
+                report["identical_text_extra_count"], len(report["broken_character_ids"]),
+            )
+            if report["duplicate_ids"]:
+                raise ValueError(f"Duplicate document IDs: {list(report['duplicate_ids'])[:10]}")
+            excluded = set(report["short_ids"]) | set(report["broken_character_ids"])
+            corpus = {str(row["uid"]): row["text"] for row in rows if str(row["uid"]) not in excluded}
+            if not corpus:
+                raise ValueError("No documents passed quality checks")
+
+            active = self.active
+            previous = (self.root / active[0]["index_id"], active[1]) if active else None
             index_corpus(corpus, self.encoder(), version=version, store=self.store,
+                         previous=previous,
                          preprocessing=self.settings.preprocessing, hybrid=self.settings.mode == "hybrid")
             status.update(state="ready", documents=len(corpus), source_sha256=digest)
         except Exception as exc:

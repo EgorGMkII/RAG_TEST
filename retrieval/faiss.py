@@ -28,6 +28,11 @@ class FaissIndex:
     def dimension(self) -> int:
         return self.index.d
 
+    def get_vectors(self, ids: list[str]) -> NDArray[np.float32]:
+        positions = {uid: i for i, uid in enumerate(self.paragraph_ids)}
+        rows = np.array([positions[uid] for uid in ids], dtype=np.int64)
+        return self.index.reconstruct_batch(rows)
+
     def search(self, query_embeddings: NDArray[np.float32], *, k: int) -> list[list[tuple[str, float]]]:
         """Пакетный поиск: на каждый вектор — список (исходный ID, cosine)."""
         top_k = min(k, self.index.ntotal)
