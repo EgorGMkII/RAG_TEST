@@ -12,7 +12,7 @@ def write_json(path: Path, data: dict) -> None:
 
 
 class VersionRepository(Protocol):
-    """Статусы сборок и опубликованный ID; отсутствующий статус даёт FileNotFoundError."""
+    """Хранилище статусов сборки и ID активной версии."""
 
     def recover_interrupted_builds(self) -> None: ...
 
@@ -37,7 +37,14 @@ class FileVersionRepository:
             index_id = path.parent.name
             status = self.get_status(index_id)
             if status["state"] == "building":
-                self.save_status(index_id, {**status, "state": "failed", "error": "Build interrupted"})
+                self.save_status(
+                    index_id,
+                    {
+                        **status,
+                        "state": "failed",
+                        "error": "Build interrupted",
+                    },
+                )
 
     def get_status(self, index_id: str) -> dict:
         return json.loads((self.root / index_id / "status.json").read_bytes())
@@ -47,7 +54,8 @@ class FileVersionRepository:
 
     def get_active_id(self) -> str | None:
         try:
-            return json.loads((self.root / "active.json").read_bytes())["index_id"]
+            return json.loads(
+                (self.root / "active.json").read_bytes())["index_id"]
         except FileNotFoundError:
             return None
 

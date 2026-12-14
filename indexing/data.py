@@ -10,8 +10,10 @@ from typing import Any
 
 from retrieval.files import sha256_file
 
-# Символ замены, одиночные суррогаты и управляющие символы, кроме табуляции и перевода строк.
-BROKEN_CHAR = re.compile(r"[\ufffd\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+# Символ замены, одиночные суррогаты и управляющие символы, кроме
+# табуляции и перевода строк.
+BROKEN_CHAR = re.compile(
+    r"[\ufffd\ud800-\udfff\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
 class DataValidationError(ValueError):
@@ -22,12 +24,15 @@ class DataValidationError(ValueError):
 
 def _lengths(values: Iterable[int]) -> dict[str, int | float]:
     lengths = sorted(values)
-    result = {f"p{p}": lengths[round((len(lengths) - 1) * p / 100)] for p in (50, 90, 95, 99)}
-    return {"min": lengths[0], **result, "max": lengths[-1], "mean": mean(lengths)}
+    result = {f"p{p}": lengths[round((len(lengths) - 1) * p / 100)]
+              for p in (50, 90, 95, 99)}
+    return {"min": lengths[0], **result,
+            "max": lengths[-1], "mean": mean(lengths)}
 
 
-def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dict[str, Any]:
-    """Статистика исходных текстов и ID. Тексты не очищаются и не фильтруются."""
+def inspect_records(rows: list[dict[str, Any]],
+                    text_field: str = "text") -> dict[str, Any]:
+    """Собрать статистику исходных текстов и ID."""
     if not rows:
         raise ValueError("Expected a non-empty RuBQ JSON array")
     ids, empty, texts = [], [], defaultdict(list)
@@ -41,7 +46,8 @@ def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dic
         if BROKEN_CHAR.search(text):
             broken.append(uid)
         texts[text].append(uid)
-    duplicates = {uid: count for uid, count in Counter(ids).items() if count > 1}
+    duplicates = {uid: count for uid,
+                  count in Counter(ids).items() if count > 1}
     groups = [uids for uids in texts.values() if len(uids) > 1]
     return {
         "count": len(rows),
@@ -52,26 +58,30 @@ def inspect_records(rows: list[dict[str, Any]], text_field: str = "text") -> dic
         "identical_text_group_count": len(groups),
         "identical_text_extra_count": sum(len(group) - 1 for group in groups),
         "length_characters": _lengths(len(row[text_field]) for row in rows),
-        "length_whitespace_words": _lengths(len(row[text_field].split()) for row in rows),
+        "length_whitespace_words": _lengths(
+            len(row[text_field].split()) for row in rows
+        ),
     }
 
 
 def validate_data_quality(report: dict[str, dict[str, Any]]) -> None:
-    """Остановить подготовку при пустых или повреждённых текстах либо повторных ID."""
+    """Отклонить пустые или повреждённые тексты и повторные ID."""
     for kind, details in report.items():
         broken = details["broken_character_ids"]
         if details["empty_text_ids"] or details["duplicate_ids"] or broken:
             raise DataValidationError(
-                f"Invalid {kind}: empty text IDs={details['empty_text_ids'][:10]}, "
+                f"Invalid {kind}: "
+                f"empty text IDs={details['empty_text_ids'][:10]}, "
                 f"duplicate IDs={list(details['duplicate_ids'])[:10]}, "
                 f"broken character IDs={broken[:10]}. "
-                "Preparation stopped; inspect exception.report. Source data were not changed.",
+                "Preparation stopped; inspect exception.report. "
+                "Source data were not changed.",
                 report,
             )
 
 
 def load_records(path: str | Path) -> tuple[list[dict[str, Any]], str]:
-    """Прочитать локальный JSON и проверить его хеш, если рядом есть manifest."""
+    """Прочитать JSON и сверить хеш файла с манифестом при его наличии."""
     path = Path(path)
     digest = sha256_file(path)
     manifest_path = path.parent / "manifest.json"
@@ -79,11 +89,16 @@ def load_records(path: str | Path) -> tuple[list[dict[str, Any]], str]:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         entry = manifest["files"].get(path.name)
         if entry is not None and digest != entry["sha256"]:
-            raise ValueError(f"SHA-256 mismatch for {path.name}; source file differs from manifest")
+            raise ValueError(
+                f"SHA-256 mismatch for {path.name}; "
+                "source file differs from manifest"
+            )
     return json.loads(path.read_bytes()), digest
 
 
-def load_corpus(path: str | Path = "data/raw/rubq/RuBQ_2.0_paragraphs.json") -> dict[str, str]:
+def load_corpus(
+    path: str | Path = "data/raw/rubq/RuBQ_2.0_paragraphs.json",
+) -> dict[str, str]:
     """Загрузить только абзацы: исходный ID → исходный текст, без benchmark.
 
     Пустые тексты и повторные ID останавливают загрузку. Текстовые дубликаты

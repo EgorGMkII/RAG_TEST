@@ -6,6 +6,8 @@ import numpy as np
 
 
 class VectorIndex(Protocol):
+    """Поиск и чтение векторов в открытой версии индекса."""
+
     paragraph_ids: list[str]
 
     @property
@@ -15,10 +17,14 @@ class VectorIndex(Protocol):
         """Вернуть матрицу эмбеддингов в порядке запрошенных ID."""
         ...
 
-    def search(self, query_embeddings: np.ndarray, *, k: int) -> list[list[tuple[str, float]]]: ...
+    def search(self, query_embeddings: np.ndarray, *,
+               k: int) -> list[list[tuple[str, float]]]: ...
 
 
 class VectorStore(Protocol):
-    def write(self, version: Path, vectors: np.ndarray, ids: list[str], model: str) -> dict: ...
+    """Запись и открытие версий векторного индекса."""
+
+    def write(self, version: Path, vectors: np.ndarray,
+              ids: list[str], model: str) -> dict: ...
 
     def open(self, version: Path, model: str) -> VectorIndex: ...

@@ -27,12 +27,13 @@ def _weights_sha256(encoder: Encoder) -> str:
     digest = hashlib.sha256()
     for name, tensor in encoder.model.state_dict().items():
         digest.update(f"{name}:{tensor.dtype}:{tensor.shape}".encode())
-        digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
+        digest.update(tensor.detach().cpu().contiguous(
+        ).reshape(-1).view(torch.uint8).numpy())
     return digest.hexdigest()
 
 
 def _document_vectors(corpus, texts, encoder, previous, metadata):
-    """Переиспользовать строки активного индекса, сохраняя порядок нового корпуса."""
+    """Собрать векторы в порядке нового корпуса, используя старый индекс."""
     ids = list(corpus)
     if previous is None:
         return encoder.encode(texts, role="document")
@@ -60,15 +61,22 @@ def _document_vectors(corpus, texts, encoder, previous, metadata):
 
     vectors = np.empty((len(ids), retriever.index.dimension), dtype=np.float32)
     vectors[reused] = retriever.index.get_vectors([ids[i] for i in reused])
-    vectors[changed], settings = encoder.encode([texts[i] for i in changed], role="document")
+    vectors[changed], settings = encoder.encode(
+        [texts[i] for i in changed], role="document")
     return vectors, settings
 
 
-def index_corpus(corpus: dict[str, str], encoder: Encoder | None, *,
-                 output_dir: str | Path = "artifacts/indexes", hybrid: bool = False,
-                 preprocessing: Preprocessing = Preprocessing(),
-                 version: Path | None = None, store: VectorStore = FaissStore(),
-                 previous: tuple[Path, "Retriever"] | None = None) -> Path:
+def index_corpus(
+    corpus: dict[str, str],
+    encoder: Encoder | None,
+    *,
+    output_dir: str | Path = "artifacts/indexes",
+    hybrid: bool = False,
+    preprocessing: Preprocessing = Preprocessing(),
+    version: Path | None = None,
+    store: VectorStore = FaissStore(),
+    previous: tuple[Path, "Retriever"] | None = None,
+) -> Path:
     """Нормализовать тексты, записать индексы и вернуть каталог готовой версии.
 
     corpus — исходные ID и тексты, сохраняемые для выдачи.
@@ -88,26 +96,38 @@ def index_corpus(corpus: dict[str, str], encoder: Encoder | None, *,
     path.mkdir(parents=True, exist_ok=version is not None)
     texts = [preprocessing.apply(text) for text in corpus.values()]
     timings = {}
-    metadata = {"preprocessing": asdict(preprocessing), "hybrid": hybrid,
-                "dense": encoder is not None, "lexical": hybrid or encoder is None,
-                "document_settings": {}, "build_timings": timings}
+    metadata = {
+        "preprocessing": asdict(preprocessing),
+        "hybrid": hybrid,
+        "dense": encoder is not None,
+        "lexical": hybrid or encoder is None,
+        "document_settings": {},
+        "build_timings": timings,
+    }
     if encoder is not None:
         start = perf_counter()
-        metadata.update(model_key=encoder.config.model_name, encoder_signature=encoder.signature(),
-                        reused_vectors=0)
+        metadata.update(
+            model_key=encoder.config.model_name,
+            encoder_signature=encoder.signature(),
+            reused_vectors=0,
+        )
         if hasattr(encoder.model, "state_dict"):
             metadata["weights_sha256"] = _weights_sha256(encoder)
         else:
             previous = None
-        vectors, settings = _document_vectors(corpus, texts, encoder, previous, metadata)
+        vectors, settings = _document_vectors(
+            corpus, texts, encoder, previous, metadata)
         timings["document_encoding"] = perf_counter() - start
         start = perf_counter()
-        metadata["vector_store"] = store.write(path, vectors, list(corpus), encoder.config.model_name)
+        metadata["vector_store"] = store.write(
+            path, vectors, list(corpus), encoder.config.model_name)
         timings["index_build"] = perf_counter() - start
         metadata["document_settings"] = settings
     if metadata["lexical"]:
         save_bm25(build_bm25(corpus, texts=texts), path / "bm25")
-    atomic_write(path / "corpus.json", json.dumps(corpus, ensure_ascii=False).encode("utf-8"))
+    atomic_write(path / "corpus.json", json.dumps(corpus,
+                 ensure_ascii=False).encode("utf-8"))
     metadata["corpus_sha256"] = sha256_file(path / "corpus.json")
-    atomic_write(path / "retrieval.json", json.dumps(metadata, ensure_ascii=False).encode("utf-8"))
+    atomic_write(path / "retrieval.json", json.dumps(metadata,
+                 ensure_ascii=False).encode("utf-8"))
     return path

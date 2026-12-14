@@ -16,7 +16,8 @@ from .grpc_api import SearchService
 from .service import IndexService
 from .settings import IndexSettings
 
-Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Question = Annotated[str, StringConstraints(
+    strip_whitespace=True, min_length=1)]
 
 
 class Build(BaseModel):
@@ -36,7 +37,7 @@ def create_app(service: IndexService | None = None):
 
     @asynccontextmanager
     async def lifespan(app):
-        service.start() # ретривер
+        service.start()  # ретривер
         app.state.queue = asyncio.Queue(maxsize=256)
         server = None
         if service.settings.grpc_bind:
@@ -44,7 +45,8 @@ def create_app(service: IndexService | None = None):
             search_pb2_grpc.add_SearchServiceServicer_to_server(
                 SearchService(search_one, ready), server
             )
-            app.state.grpc_port = server.add_insecure_port(service.settings.grpc_bind)
+            app.state.grpc_port = server.add_insecure_port(
+                service.settings.grpc_bind)
             await server.start()
 
         worker = asyncio.create_task(search_worker(app.state.queue, find))
@@ -57,7 +59,6 @@ def create_app(service: IndexService | None = None):
             worker.cancel()
             with suppress(asyncio.CancelledError):
                 await worker
-
 
     app = FastAPI(title="Index service", lifespan=lifespan)
     app.middleware("http")(log_request)
@@ -118,10 +119,18 @@ def create_app(service: IndexService | None = None):
     def find(questions):
         status, retriever = active()
         rows = retriever.search_many(questions, service.settings.top_k)
-        return {"index_id": status["index_id"], "source_sha256": status["source_sha256"],
-                "top_k": service.settings.top_k,
-                "results": [[{"id": h.document_id, "text": h.text, "score": h.score} for h in hits]
-                            for hits in rows]} # кандидаты на каждый запрос
+        return {
+            "index_id": status["index_id"],
+            "source_sha256": status["source_sha256"],
+            "top_k": service.settings.top_k,
+            "results": [
+                [
+                    {"id": h.document_id, "text": h.text, "score": h.score}
+                    for h in hits
+                ]
+                for hits in rows
+            ],
+        }  # кандидаты на каждый запрос
 
     @app.post("/search/batch")
     async def batch(body: Batch):
@@ -134,7 +143,7 @@ def create_app(service: IndexService | None = None):
         return await future
 
     async def search_one(question: str):
-        result = await batch(Batch(questions=[question])) # ждёт свой future
+        result = await batch(Batch(questions=[question]))  # ждёт свой future
         result["results"] = result["results"][0]
         return result
 

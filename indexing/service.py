@@ -15,20 +15,30 @@ logger = logging.getLogger("uvicorn.error")
 
 
 class IndexService:
-    """Хранит активный Retriever и координирует сборку и переключение версий."""
+    """Хранить активный Retriever и управлять версиями индекса."""
 
-    def __init__(self, settings: IndexSettings, encoder_factory=make_encoder,
-                 store: VectorStore | None = None, *, versions: VersionRepository | None = None):
+    def __init__(
+        self,
+        settings: IndexSettings,
+        encoder_factory=make_encoder,
+        store: VectorStore | None = None,
+        *,
+        versions: VersionRepository | None = None,
+    ):
         """Настроить сервис.
 
         settings задаёт пути, модели и режим поиска.
-        encoder_factory(settings) создаёт энкодер для сборки или загрузки версии.
-        store задаёт адаптер векторного хранилища; None выбирает его по settings.
+        encoder_factory(settings) создаёт энкодер для сборки и поиска.
+        store задаёт адаптер хранилища. None выбирает его по settings.
         versions задаёт хранилище статусов и ID активной версии.
         """
         self.settings = settings
         self.root = settings.index_dir
-        self.versions = versions if versions is not None else FileVersionRepository(self.root)
+        self.versions = (
+            versions
+            if versions is not None
+            else FileVersionRepository(self.root)
+        )
         self.encoder_factory = encoder_factory
         self.store = store if store is not None else make_store(settings)
         self.active = None
@@ -53,7 +63,10 @@ class IndexService:
         try:
             self.current()
         except (ValueError, KeyError, OSError):
-            logger.exception("Cannot load active version. Build or activate a compatible index.")
+            logger.exception(
+                "Cannot load active version. "
+                "Build or activate a compatible index."
+            )
 
     def reserve(self):
         """Зарезервировать одну сборку и вернуть путь нового каталога версии.
@@ -65,7 +78,8 @@ class IndexService:
             raise BlockingIOError("Another build is running")
         version = self.root / uuid4().hex
         try:
-            self.versions.save_status(version.name, {"index_id": version.name, "state": "building"})
+            self.versions.save_status(
+                version.name, {"index_id": version.name, "state": "building"})
         except Exception:
             self.build_lock.release()
             raise
@@ -76,7 +90,7 @@ class IndexService:
 
         version — каталог, полученный от reserve(); source — путь к JSON
         со списком записей uid/text. Отчёт сохраняется в quality.json,
-        построение выполняет index_corpus(). Статус становится ready или failed.
+        index_corpus() строит индекс. Статус становится ready или failed.
         Активация готовой версии выполняется отдельным вызовом activate().
         """
         status = {"index_id": version.name}
@@ -84,27 +98,49 @@ class IndexService:
             rows, digest = load_records(source)
             report = inspect_records(rows)
             report["min_chars"] = self.settings.min_chars
-            report["short_ids"] = [str(row["uid"]) for row in rows
-                                   if len(row["text"].strip()) < self.settings.min_chars]
+            report["short_ids"] = [
+                str(row["uid"])
+                for row in rows
+                if len(row["text"].strip()) < self.settings.min_chars
+            ]
             write_json(version / "quality.json", report)
             logger.info(
-                "Index %s: %d documents, %d short, %d repeated texts, %d with broken characters",
+                "Index %s: %d documents, %d short, %d repeated texts, "
+                "%d with broken characters",
                 version.name, len(rows), len(report["short_ids"]),
-                report["identical_text_extra_count"], len(report["broken_character_ids"]),
+                report["identical_text_extra_count"], len(
+                    report["broken_character_ids"]),
             )
             if report["duplicate_ids"]:
-                raise ValueError(f"Duplicate document IDs: {list(report['duplicate_ids'])[:10]}")
-            excluded = set(report["short_ids"]) | set(report["broken_character_ids"])
-            corpus = {str(row["uid"]): row["text"] for row in rows if str(row["uid"]) not in excluded}
+                raise ValueError(
+                    "Duplicate document IDs: "
+                    f"{list(report['duplicate_ids'])[:10]}"
+                )
+            excluded = set(report["short_ids"]) | set(
+                report["broken_character_ids"])
+            corpus = {str(row["uid"]): row["text"]
+                      for row in rows if str(row["uid"]) not in excluded}
             if not corpus:
                 raise ValueError("No documents passed quality checks")
 
             active = self.active
-            previous = (self.root / active[0]["index_id"], active[1]) if active else None
-            index_corpus(corpus, self.encoder(), version=version, store=self.store,
-                         previous=previous,
-                         preprocessing=self.settings.preprocessing, hybrid=self.settings.mode == "hybrid")
-            status.update(state="ready", documents=len(corpus), source_sha256=digest)
+            previous = (
+                (self.root / active[0]["index_id"], active[1])
+                if active
+                else None
+            )
+            index_corpus(
+                corpus,
+                self.encoder(),
+                version=version,
+                store=self.store,
+                previous=previous,
+                preprocessing=self.settings.preprocessing,
+                hybrid=self.settings.mode == "hybrid",
+            )
+            status.update(
+                state="ready", documents=len(corpus), source_sha256=digest
+            )
         except Exception as exc:
             logger.exception("Build failed for %s", version.name)
             status.update(state="failed", error=str(exc))
@@ -124,8 +160,11 @@ class IndexService:
         if status["state"] != "ready":
             raise ValueError("Version is not ready")
         retriever = load_retriever(
-            self.root / index_id, self.encoder(), mode=self.settings.mode,
-            candidate_k=self.settings.candidate_k, rrf_constant=self.settings.rrf_constant,
+            self.root / index_id,
+            self.encoder(),
+            mode=self.settings.mode,
+            candidate_k=self.settings.candidate_k,
+            rrf_constant=self.settings.rrf_constant,
             store=self.store,
         )
         return status, retriever
@@ -139,13 +178,15 @@ class IndexService:
         if current and current[0]["index_id"] == index_id:
             return current
         with self.activate_lock:
-            # Пока ждали блокировку, версия могла смениться или уже загрузиться.
+            # Пока ждали блокировку, версия могла смениться или уже
+            # загрузиться.
             index_id = self.versions.get_active_id()
             if index_id is None:
                 return None
             if self.active is None or self.active[0]["index_id"] != index_id:
                 self.active = self._load(index_id)
-                logger.info("Loaded index %s (%s)", index_id, self.settings.mode)
+                logger.info("Loaded index %s (%s)",
+                            index_id, self.settings.mode)
             return self.active
 
     def activate(self, index_id: str):

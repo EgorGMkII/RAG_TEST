@@ -1,4 +1,4 @@
-"""Последовательность инференса: dense → optional BM25/RRF → optional reranker."""
+"""Поиск по корпусу с BM25, векторами и опциональным реранкером."""
 
 from .bm25 import BM25Index
 from .encoder import Encoder
@@ -9,13 +9,26 @@ from .types import Reranker, SearchHit
 
 
 class Retriever:
-    def __init__(self, encoder: Encoder | None, index: VectorIndex | None, corpus: dict[str, str], *,
-                 preprocessing: Preprocessing = Preprocessing(),
-                 bm25: BM25Index | None = None, reranker: Reranker | None = None,
-                 candidate_k: int = 100, rrf_constant: int = 60):
+    """Ранжировать документы корпуса и возвращать исходные тексты."""
+
+    def __init__(
+        self,
+        encoder: Encoder | None,
+        index: VectorIndex | None,
+        corpus: dict[str, str],
+        *,
+        preprocessing: Preprocessing = Preprocessing(),
+        bm25: BM25Index | None = None,
+        reranker: Reranker | None = None,
+        candidate_k: int = 100,
+        rrf_constant: int = 60,
+    ):
         self.preprocessing = preprocessing
-        if (index is None) != (encoder is None) or (index is None and bm25 is None):
-            raise ValueError("Provide a dense index with an encoder, or a BM25 index")
+        if (index is None) != (encoder is None) or (
+            index is None and bm25 is None
+        ):
+            raise ValueError(
+                "Provide a dense index with an encoder, or a BM25 index")
         if index is not None and set(index.paragraph_ids) != set(corpus):
             raise ValueError("Index IDs and corpus IDs differ")
         if bm25 is not None and bm25.corpus != corpus:
@@ -33,8 +46,9 @@ class Retriever:
     def search(self, question: str, top_k: int = 10) -> list[SearchHit]:
         return self.search_many([question], top_k=top_k)[0]
 
-    def search_many(self, questions: list[str], top_k: int = 10) -> list[list[SearchHit]]:
-        """Кодирует вопросы одним пакетным вызовом. Модель и индексы уже загружены."""
+    def search_many(self, questions: list[str],
+                    top_k: int = 10) -> list[list[SearchHit]]:
+        """Найти документы для каждого вопроса в исходном порядке."""
         if top_k <= 0:
             raise ValueError("top_k must be positive")
         if not questions:
@@ -51,15 +65,22 @@ class Retriever:
             return results
 
         if self.encoder.show_progress_bar:
-            print(f"Retrieval: кодирование запросов — {len(questions)} вопросов", flush=True)
+            print(
+                f"Retrieval: кодирование запросов — {len(questions)} вопросов",
+                flush=True,
+            )
         vectors, _ = self.encoder.encode(questions, role="query")
         if vectors.shape[1] != self.index.dimension:
             raise ValueError("Query and document embedding dimensions differ")
 
         if self.encoder.show_progress_bar:
             print("Retrieval: поиск кандидатов", flush=True)
-        # Без дополнительных стадий не запрашиваем лишние dense-кандидаты.
-        k = max(top_k, self.candidate_k) if self.bm25 is not None or self.reranker is not None else top_k
+        # Без дополнительных стадий не запрашиваем лишние dense-кандидаты
+        k = (
+            max(top_k, self.candidate_k)
+            if self.bm25 is not None or self.reranker is not None
+            else top_k
+        )
         matches = self.index.search(vectors, k=k)
         results = []
         for question, hits in zip(questions, matches):
@@ -67,7 +88,8 @@ class Retriever:
                           for uid, score in hits]
             if self.bm25 is not None:
                 lexical_hits = self.bm25.search(question, k)
-                candidates = reciprocal_rank_fusion([candidates, lexical_hits], constant=self.rrf_constant)[:k]
+                candidates = reciprocal_rank_fusion(
+                    [candidates, lexical_hits], constant=self.rrf_constant)[:k]
             if self.reranker is not None:
                 candidates = self.reranker(question, candidates)
             results.append(candidates[:top_k])

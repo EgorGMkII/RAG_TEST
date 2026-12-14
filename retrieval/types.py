@@ -11,5 +11,6 @@ class SearchHit:
     score: float
 
 
-# Функция/метод получает вопрос и кандидатов; возвращает их с новым порядком и score.
+# Функция/метод получает вопрос и кандидатов; возвращает их с новым
+# порядком и score.
 Reranker = Callable[[str, list[SearchHit]], list[SearchHit]]

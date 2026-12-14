@@ -5,16 +5,21 @@ from search_rpc import search_pb2, search_pb2_grpc
 
 
 class SearchClient(Protocol):
+    """Контракт поиска и проверки готовности для сервиса инференса."""
+
     async def search(self, question: str) -> dict: ...
     async def ready(self) -> dict: ...
-    
+
+
 class HttpSearchClient:
+    """Вызвать HTTP API индексатора и вернуть его JSON-ответы."""
+
     def __init__(self, client: httpx.AsyncClient):
-        self.client = client 
+        self.client = client
 
     async def search(self, question: str) -> dict:
         response = await self.client.post(
-            '/search', 
+            '/search',
             json={'question': question}
         )
         response.raise_for_status()
@@ -28,6 +33,8 @@ class HttpSearchClient:
 
 
 class GrpcSearchClient:
+    """Вызвать RPC индексатора и вернуть результат в формате SearchClient."""
+
     def __init__(self, channel, timeout: float):
         self.stub = search_pb2_grpc.SearchServiceStub(channel)
         self.timeout = timeout
@@ -44,7 +51,9 @@ class GrpcSearchClient:
         }
 
     async def ready(self) -> dict:
-        status = await self.stub.Ready(search_pb2.ReadyRequest(), timeout=self.timeout)
+        status = await self.stub.Ready(
+            search_pb2.ReadyRequest(), timeout=self.timeout
+        )
         return {"index_id": status.index_id}
 
 # class FakeSearchClient:

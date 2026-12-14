@@ -7,13 +7,17 @@ from search_rpc import search_pb2, search_pb2_grpc
 
 
 class SearchService(search_pb2_grpc.SearchServiceServicer):
+    """Передать RPC в общую очередь и проверку готовности индексатора."""
+
     def __init__(self, search_one, ready):
         self.search_one = search_one
         self.ready = ready
 
     async def Search(self, request, context):
         if not request.question.strip():
-            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Empty question")
+            await context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT, "Empty question"
+            )
         try:
             result = await self.search_one(request.question)
         except HTTPException as exc:

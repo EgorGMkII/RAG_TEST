@@ -8,7 +8,7 @@ logger = logging.getLogger("uvicorn.error")
 
 
 async def log_request(request: Request, call_next):
-    """Log response latency. Uvicorn reports tracebacks for unhandled errors."""
+    """Log the status and time taken to start the response."""
     start = perf_counter()
     status = 500
     try:

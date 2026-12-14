@@ -32,7 +32,8 @@ class IndexSettings(BaseModel):
 
     @classmethod
     def load(cls):
-        return cls.model_validate_json(Path(os.getenv("INDEX_CONFIG", "configs/index.json")).read_bytes())
+        return cls.model_validate_json(
+            Path(os.getenv("INDEX_CONFIG", "configs/index.json")).read_bytes())
 
 
 def make_encoder(settings: IndexSettings):
@@ -41,8 +42,12 @@ def make_encoder(settings: IndexSettings):
     from retrieval.encoder import Encoder
 
     model = SentenceTransformer(settings.model, device=settings.device)
-    config = EncoderConfig(settings.model, settings.max_length,
-                           {"prompt": settings.query_prefix}, {"prompt": settings.document_prefix})
+    config = EncoderConfig(
+        settings.model,
+        settings.max_length,
+        {"prompt": settings.query_prefix},
+        {"prompt": settings.document_prefix},
+    )
     return Encoder(model, config, batch_size=settings.batch_size)
 
 
@@ -53,6 +58,11 @@ def make_store(settings: IndexSettings):
         from qdrant_client import QdrantClient
         from retrieval.qdrant import QdrantStore
 
-        return QdrantStore(QdrantClient(
-            url=settings.qdrant_url, api_key=os.getenv("QDRANT_API_KEY"), timeout=60))
+        return QdrantStore(
+            QdrantClient(
+                url=settings.qdrant_url,
+                api_key=os.getenv("QDRANT_API_KEY"),
+                timeout=60,
+            )
+        )
     return FaissStore()

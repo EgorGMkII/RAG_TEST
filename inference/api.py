@@ -21,10 +21,12 @@ logger = logging.getLogger("uvicorn.error")
 
 
 class Query(BaseModel):
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    question: Annotated[str, StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=4000)]
 
 
-def create_app(settings: InferenceSettings | None = None, *, transport=None, llm=None):
+def create_app(settings: InferenceSettings |
+               None = None, *, transport=None, llm=None):
     settings = settings or InferenceSettings.load()
 
     @asynccontextmanager
@@ -32,23 +34,34 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
         async with AsyncExitStack() as stack:
             if settings.search_url.startswith("grpc://"):
                 target = settings.search_url.removeprefix("grpc://")
-                channel = await stack.enter_async_context(grpc.aio.insecure_channel(target))
+                channel = await stack.enter_async_context(
+                    grpc.aio.insecure_channel(target)
+                )
                 app.state.client = GrpcSearchClient(channel, settings.timeout)
             else:
                 http_client = await stack.enter_async_context(
-                    httpx.AsyncClient(base_url=settings.search_url, timeout=settings.timeout,
-                                      transport=transport)
+                    httpx.AsyncClient(
+                        base_url=settings.search_url,
+                        timeout=settings.timeout,
+                        transport=transport,
+                    )
                 )
                 app.state.client = HttpSearchClient(http_client)
 
             if settings.llm_backend == "http":
-                app.state.llm_client = await stack.enter_async_context(AsyncOpenAI(
-                    base_url=settings.llm_url,
-                    api_key=os.getenv("LLM_API_KEY") or "EMPTY",
-                    timeout=settings.timeout,
-                    max_retries=0,
-                    http_client=httpx.AsyncClient(transport=transport) if transport is not None else None,
-                ))
+                app.state.llm_client = await stack.enter_async_context(
+                    AsyncOpenAI(
+                        base_url=settings.llm_url,
+                        api_key=os.getenv("LLM_API_KEY") or "EMPTY",
+                        timeout=settings.timeout,
+                        max_retries=0,
+                        http_client=(
+                            httpx.AsyncClient(transport=transport)
+                            if transport is not None
+                            else None
+                        ),
+                    )
+                )
             if llm is not None:
                 app.state.llm = llm
             elif settings.llm_backend == "http":
@@ -78,7 +91,9 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
     @app.post("/query")
     async def query(body: Query):
         try:
-            return await answer_question(body.question, settings, app.state.client, app.state.llm)
+            return await answer_question(
+                body.question, settings, app.state.client, app.state.llm
+            )
         except (httpx.TimeoutException, APITimeoutError) as exc:
             raise HTTPException(504, "Upstream timeout") from exc
         except grpc.aio.AioRpcError as exc:
@@ -86,7 +101,8 @@ def create_app(settings: InferenceSettings | None = None, *, transport=None, llm
                 raise HTTPException(504, "Upstream timeout") from exc
             raise HTTPException(503, "Search service unavailable") from exc
         except (httpx.HTTPError, APIError) as exc:
-            raise HTTPException(503, "Search or generation service unavailable") from exc
+            raise HTTPException(
+                503, "Search or generation service unavailable") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
