@@ -1,0 +1,29 @@
+syntax = "proto3";
+// это будет новый обработчик в Index сервисе
+// контракт связи inference SearchServiceStub и indexing SearchServiceServicer
+
+service SearchService{
+    rpc Search(SearchRequest) returns (SearchResult);
+    rpc Ready(ReadyRequest) returns (Status);
+}
+
+message ReadyRequest {}
+
+message Status {
+    string index_id = 1;
+}
+
+message SearchRequest {
+    string question = 1;
+}
+
+message SearchResult {
+    string index_id = 1;
+    repeated SearchHit results = 2;
+}
+
+message SearchHit {
+    string id = 1;
+    string text = 2;
+    float score = 3;
+}

@@ -52,3 +52,7 @@ class RemoteLLM:
             temperature=0,
         )
         return (response.choices[0].message.content or "").strip()
+
+# class FakeLLM:
+#     async def generate(self, prompt: str) -> str:
+#         return "Москва"

@@ -4,16 +4,19 @@ from contextlib import asynccontextmanager, suppress
 from typing import Annotated
 from uuid import UUID
 
+import grpc
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from request_logging import log_request
+from search_rpc import search_pb2_grpc
 
+from .batching import search_worker
+from .grpc_api import SearchService
 from .service import IndexService
 from .settings import IndexSettings
 
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-MAX_BATCH_QUESTIONS = 16
 
 
 class Build(BaseModel):
@@ -33,16 +36,28 @@ def create_app(service: IndexService | None = None):
 
     @asynccontextmanager
     async def lifespan(app):
-        service.start()
+        service.start() # ретривер
         app.state.queue = asyncio.Queue(maxsize=256)
-        worker = asyncio.create_task(search_worker(app.state.queue))
+        server = None
+        if service.settings.grpc_bind:
+            server = grpc.aio.server()
+            search_pb2_grpc.add_SearchServiceServicer_to_server(
+                SearchService(search_one, ready), server
+            )
+            app.state.grpc_port = server.add_insecure_port(service.settings.grpc_bind)
+            await server.start()
+
+        worker = asyncio.create_task(search_worker(app.state.queue, find))
         try:
             yield
         finally:
+            if server is not None:
+                await server.stop(grace=5)
             await app.state.queue.join()
             worker.cancel()
             with suppress(asyncio.CancelledError):
                 await worker
+
 
     app = FastAPI(title="Index service", lifespan=lifespan)
     app.middleware("http")(log_request)
@@ -106,40 +121,7 @@ def create_app(service: IndexService | None = None):
         return {"index_id": status["index_id"], "source_sha256": status["source_sha256"],
                 "top_k": service.settings.top_k,
                 "results": [[{"id": h.document_id, "text": h.text, "score": h.score} for h in hits]
-                            for hits in rows]}
-
-    async def batches(queue: asyncio.Queue):
-        """Объединять запросы до 16 вопросов, сохраняя явные пакеты целиком."""
-        questions, requests = [], []
-        while True:
-            body, reply = await queue.get()
-            if reply.cancelled():
-                queue.task_done()
-            else:
-                if questions and len(questions) + len(body.questions) > MAX_BATCH_QUESTIONS:
-                    yield questions, requests
-                    questions, requests = [], []
-                start = len(questions)
-                questions.extend(body.questions)
-                requests.append((reply, slice(start, len(questions))))
-            if questions and (queue.empty() or len(questions) >= MAX_BATCH_QUESTIONS):
-                yield questions, requests
-                questions, requests = [], []
-
-    async def search_worker(queue: asyncio.Queue):
-        async for questions, requests in batches(queue):
-            try:
-                result = await asyncio.to_thread(find, questions)
-                for reply, section in requests:
-                    if not reply.cancelled():
-                        reply.set_result({**result, "results": result["results"][section]})
-            except Exception as exc:
-                for reply, _ in requests:
-                    if not reply.done():
-                        reply.set_exception(exc)
-            finally:
-                for _ in requests:
-                    queue.task_done()
+                            for hits in rows]} # кандидаты на каждый запрос
 
     @app.post("/search/batch")
     async def batch(body: Batch):
@@ -151,10 +133,13 @@ def create_app(service: IndexService | None = None):
             raise HTTPException(503, "Search queue full") from exc
         return await future
 
-    @app.post("/search")
-    async def search(body: Search):
-        result = await batch(Batch(questions=[body.question]))
+    async def search_one(question: str):
+        result = await batch(Batch(questions=[question])) # ждёт свой future
         result["results"] = result["results"][0]
         return result
+
+    @app.post("/search")
+    async def search(body: Search):
+        return await search_one(body.question)
 
     return app

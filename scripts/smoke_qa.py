@@ -5,8 +5,27 @@ import time
 import httpx
 
 
+def wait_ready(client, url, timeout=600):
+    """Wait for a cold container to start serving its health or readiness probe."""
+    deadline = time.monotonic() + timeout
+    reason = "timeout"
+    while time.monotonic() < deadline:
+        try:
+            response = client.get(url, timeout=5)
+        except httpx.TransportError as exc:
+            reason = str(exc)
+        else:
+            if response.status_code != 503:
+                response.raise_for_status()
+                return response.json()
+            reason = response.text
+        time.sleep(2)
+    raise TimeoutError(f"{url} did not become ready: {reason}")
+
+
 def smoke(index_url, query_url, corpus, question):
     with httpx.Client(timeout=180) as client:
+        wait_ready(client, index_url + "/health")
         if corpus:
             response = client.post(index_url + "/indexes/build", json={"path": corpus})
             response.raise_for_status()
@@ -24,12 +43,13 @@ def smoke(index_url, query_url, corpus, question):
             else:
                 raise TimeoutError("Index build timed out")
             client.post(f"{index_url}/indexes/{index_id}/activate").raise_for_status()
-        ready = client.get(index_url + "/ready")
-        ready.raise_for_status()
+        active = client.get(index_url + "/ready")
+        active.raise_for_status()
+        ready = wait_ready(client, query_url + "/ready")
         response = client.post(query_url + "/query", json={"question": question})
         response.raise_for_status()
         result = response.json()
-        assert result["index_id"] == ready.json()["index_id"]
+        assert result["index_id"] == ready["index_id"] == active.json()["index_id"]
         assert result["answer"].strip() and all(s["text"].strip() for s in result["sources"]) and result["sources"]
         print(result["answer"], [s["id"] for s in result["sources"]])
 

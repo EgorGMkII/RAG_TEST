@@ -1,38 +1,34 @@
 """Управление сборкой версий индекса и активным Retriever поискового API."""
-import json
 import logging
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
 
-from retrieval.files import atomic_write
 from retrieval.load import load_retriever
 from retrieval.vector_store import VectorStore
 from .build import index_corpus
 from .data import inspect_records, load_records, validate_data_quality
 from .settings import IndexSettings, make_encoder, make_store
+from .versions import FileVersionRepository, VersionRepository, write_json
 
 logger = logging.getLogger("uvicorn.error")
-
-
-def write_json(path: Path, data: dict) -> None:
-    """Атомарно записать словарь data в JSON-файл path."""
-    atomic_write(path, json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
 
 class IndexService:
     """Хранит активный Retriever и координирует сборку и переключение версий."""
 
     def __init__(self, settings: IndexSettings, encoder_factory=make_encoder,
-                 store: VectorStore | None = None):
+                 store: VectorStore | None = None, *, versions: VersionRepository | None = None):
         """Настроить сервис.
 
         settings задаёт пути, модели и режим поиска.
         encoder_factory(settings) создаёт энкодер для сборки или загрузки версии.
         store задаёт адаптер векторного хранилища; None выбирает его по settings.
+        versions задаёт хранилище статусов и ID активной версии.
         """
         self.settings = settings
         self.root = settings.index_dir
+        self.versions = versions if versions is not None else FileVersionRepository(self.root)
         self.encoder_factory = encoder_factory
         self.store = store if store is not None else make_store(settings)
         self.active = None
@@ -49,16 +45,11 @@ class IndexService:
     def start(self):
         """Подготовить каталог версий и восстановить активный Retriever.
 
-        Прерванные сборки помечаются failed. ID загружаемой версии читается
-        из settings.index_dir/active.json. При отсутствии файла сервис ждёт
-        сборки и активации версии через API.
+        Писатель помечает прерванные сборки как failed. Все процессы
+        открывают активную версию, если она опубликована.
         """
         if not self.settings.read_only:
-            self.root.mkdir(parents=True, exist_ok=True)
-            for file in self.root.glob("*/status.json"):
-                status = json.loads(file.read_bytes())
-                if status["state"] == "building":
-                    write_json(file, {**status, "state": "failed", "error": "Build interrupted"})
+            self.versions.recover_interrupted_builds()
         try:
             self.current()
         except (ValueError, KeyError, OSError):
@@ -67,14 +58,14 @@ class IndexService:
     def reserve(self):
         """Зарезервировать одну сборку и вернуть путь нового каталога версии.
 
-        Создаёт status.json со статусом building. При занятой сборке
+        Записывает статус building. При занятой сборке
         выбрасывает BlockingIOError. Блокировку затем освобождает build().
         """
         if not self.build_lock.acquire(blocking=False):
             raise BlockingIOError("Another build is running")
         version = self.root / uuid4().hex
         try:
-            write_json(version / "status.json", {"index_id": version.name, "state": "building"})
+            self.versions.save_status(version.name, {"index_id": version.name, "state": "building"})
         except Exception:
             self.build_lock.release()
             raise
@@ -108,13 +99,13 @@ class IndexService:
             status.update(state="failed", error=str(exc))
         finally:
             try:
-                write_json(version / "status.json", status)
+                self.versions.save_status(version.name, status)
             finally:
                 self.build_lock.release()
 
-    def status(self, index_id: str):
-        """Прочитать status.json версии с именем каталога index_id."""
-        return json.loads((self.root / index_id / "status.json").read_bytes())
+    def status(self, index_id: str) -> dict:
+        """Получить состояние сборки версии index_id."""
+        return self.versions.get_status(index_id)
 
     def _load(self, index_id: str):
         """Открыть готовую версию без записи в общий каталог."""
@@ -130,17 +121,17 @@ class IndexService:
 
     def current(self):
         """Обновить локальный Retriever при смене опубликованной версии."""
-        pointer = self.root / "active.json"
-        try:
-            index_id = json.loads(pointer.read_bytes())["index_id"]
-        except FileNotFoundError:
+        index_id = self.versions.get_active_id()
+        if index_id is None:
             return None
         current = self.active
         if current and current[0]["index_id"] == index_id:
             return current
         with self.activate_lock:
             # Пока ждали блокировку, версия могла смениться или уже загрузиться.
-            index_id = json.loads(pointer.read_bytes())["index_id"]
+            index_id = self.versions.get_active_id()
+            if index_id is None:
+                return None
             if self.active is None or self.active[0]["index_id"] != index_id:
                 self.active = self._load(index_id)
                 logger.info("Loaded index %s (%s)", index_id, self.settings.mode)
@@ -150,6 +141,6 @@ class IndexService:
         """Опубликовать версию для всех реплик после успешной загрузки."""
         with self.activate_lock:
             current = self._load(index_id)
-            write_json(self.root / "active.json", {"index_id": index_id})
+            self.versions.set_active_id(index_id)
             self.active = current
             logger.info("Activated %s (%s)", index_id, self.settings.mode)

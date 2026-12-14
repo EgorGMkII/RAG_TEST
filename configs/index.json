@@ -1,6 +1,7 @@
 {
   "data_dir": "data/raw/rubq",
   "index_dir": "artifacts/versions",
+  "grpc_bind": null,
   "mode": "dense",
   "top_k": 4,
   "vector_backend": "faiss",

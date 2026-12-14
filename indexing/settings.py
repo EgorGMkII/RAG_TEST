@@ -14,6 +14,7 @@ class IndexSettings(BaseModel):
     data_dir: Path = Path("data/raw/rubq")
     index_dir: Path = Path("artifacts/versions")
     read_only: bool = False
+    grpc_bind: str | None = None
     mode: SearchMode = "dense"
     top_k: PositiveInt = Field(default=4, le=1000)
     vector_backend: Literal["faiss", "qdrant"] = "faiss"

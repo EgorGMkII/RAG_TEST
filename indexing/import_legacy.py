@@ -13,8 +13,8 @@ from retrieval.files import atomic_write, sha256_file
 from retrieval.faiss import load_index
 from retrieval.preprocessing import Preprocessing
 from .data import load_corpus
-from .service import write_json
 from .settings import IndexSettings, make_encoder
+from .versions import FileVersionRepository, write_json
 
 
 def import_legacy(source: Path, dense: Path, bm25: Path, report: Path, settings: IndexSettings) -> Path:
@@ -49,8 +49,10 @@ def import_legacy(source: Path, dense: Path, bm25: Path, report: Path, settings:
         "preprocessing": asdict(Preprocessing()), "corpus_sha256": sha256_file(target / "corpus.json"),
         "index_metadata_sha256": sha256_file(target / "metadata.json"),
     })
-    write_json(target / "status.json", {"index_id": target.name, "state": "ready",
-                                        "documents": len(corpus), "source_sha256": digest})
+    FileVersionRepository(settings.index_dir).save_status(
+        target.name, {"index_id": target.name, "state": "ready",
+                      "documents": len(corpus), "source_sha256": digest},
+    )
     return target
 
 

@@ -9,3 +9,5 @@
 !indexing/*.py
 !inference/
 !inference/*.py
+!search_rpc/
+!search_rpc/*.py

@@ -3,6 +3,11 @@ services:
     build:
       context: .
       dockerfile: indexing/Dockerfile
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 2m
     ports:
       - "127.0.0.1:8001:8001"
     volumes:
@@ -15,11 +20,17 @@ services:
       context: .
       dockerfile: inference/Dockerfile
     depends_on:
-      - index
+      index:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      start_period: 5m
     ports:
       - "8000:8000"
     environment:
-      SEARCH_URL: http://index:8001
+      SEARCH_URL: ${SEARCH_URL:-http://index:8001}
       LLM_API_KEY: ${LLM_API_KEY:-}
     volumes:
       - ./configs:/app/configs:ro

@@ -70,6 +70,18 @@ def test_index_lifecycle_bm25(tmp_path, bm25_tokenizer):
         assert restarted.get("/ready").json()["index_id"] == version
 
 
+def test_writer_marks_interrupted_build_failed_on_restart(tmp_path):
+    settings = IndexSettings(index_dir=tmp_path)
+    index_id = IndexService(settings).reserve().name
+
+    restarted = IndexService(settings)
+    restarted.start()
+
+    assert restarted.status(index_id) == {
+        "index_id": index_id, "state": "failed", "error": "Build interrupted",
+    }
+
+
 def test_replica_tracks_publication_and_rollback(tmp_path, bm25_tokenizer):
     settings = IndexSettings(data_dir=tmp_path, index_dir=tmp_path / "versions", mode="bm25")
     writer = IndexService(settings)

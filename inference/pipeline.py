@@ -1,7 +1,6 @@
 """Retrieve once, select context and return the evidence used for generation."""
-import httpx
-
 from .llm import LanguageModel
+from .search_client import SearchClient
 from .settings import InferenceSettings
 
 
@@ -24,13 +23,18 @@ def prepare_prompt(question: str, hits: list[dict], budget: int) -> tuple[str, l
 
 
 async def answer_question(
-    question: str, settings: InferenceSettings, client: httpx.AsyncClient, llm: LanguageModel,
+    question: str, settings: InferenceSettings, client: SearchClient, llm: LanguageModel,
 ):
-    response = await client.post(settings.search_url.rstrip("/") + "/search", json={"question": question})
-    response.raise_for_status()
-    found = response.json()
-    prompt, sources = prepare_prompt(question, found["results"], settings.context_chars)
+    found = await client.search(question)
+
+    prompt, sources = prepare_prompt(
+        question, 
+        found["results"], 
+        settings.context_chars
+    )
+    
     answer = await llm.generate(prompt) if sources else "В найденных фрагментах недостаточно данных."
     if not answer:
         raise RuntimeError("LLM returned an empty answer")
+    
     return {"answer": answer, "sources": sources, "index_id": found["index_id"]}

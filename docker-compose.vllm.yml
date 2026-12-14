@@ -6,13 +6,27 @@ services:
       LLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
     depends_on:
       llm:
-        condition: service_started
+        condition: service_healthy
 
   llm:
     profiles: [gpu]
     image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.22.0}
     gpus: all
     ipc: host
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - |
+          import json, sys
+          from urllib.request import urlopen
+          models = json.load(urlopen('http://127.0.0.1:8000/v1/models', timeout=5))
+          sys.exit(sys.argv[1] not in [model['id'] for model in models['data']])
+        - ${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      interval: 10s
+      timeout: 8s
+      start_period: 10m
     command:
       - --model
       - ${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
